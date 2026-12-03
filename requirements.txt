@@ -1,0 +1,10 @@
+a2a-sdk[http-server]==1.4.0
+uvicorn
+fastmcp==4.2.6
+langchain==1.5.2
+langgraph==1.2.25
+langchain-ollama==1.2.0
+langchain-chroma
+requests
+streamlit
+pyyaml
