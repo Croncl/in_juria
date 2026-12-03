@@ -18,7 +18,7 @@ from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
 from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
-from comum import decidir, evidencias, mensagens, sanitizar
+from comum import decidir, evidencias_caso, mensagens, sanitizar
 from llm import CENARIO, LLM
 from obs import etapa, registrar
 
@@ -64,7 +64,7 @@ async def julgar(cfg: dict, entrada: str) -> dict:
     perfil = f"{cfg['perfil']}\n\nSKILL ({cfg['skill'].get('id')}):\n{cfg['skill']['corpo']}"
     with etapa("jurado.julgar", jurado=cfg["nome"], modelo=cfg["modelo"],
                rodada=2 if pedido.get("outros_votos") else 1):
-        voto, tokens, falhas = await decidir(mensagens(caso, await evidencias(caso), perfil, extra.strip()),
+        voto, tokens, falhas = await decidir(mensagens(caso, await evidencias_caso(caso), perfil, extra.strip()),
                                              modelo=cfg["modelo"], geracao=cfg["geracao"])
     return {"jurado": cfg["nome"], "modelo": cfg["modelo"], "tokens": tokens,
             "falhas_formato": falhas, **voto.model_dump()}

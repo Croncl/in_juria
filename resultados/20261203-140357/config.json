@@ -1,0 +1,9 @@
+{
+  "arq": "workflow",
+  "modelos": "ollama:qwen3.5:4b,ollama:hf.co/unsloth/Qwen3.5-4B-GGUF:Q4_K_M,ollama:hf.co/unsloth/Qwen3.5-4B-GGUF:UD-Q6_K_XL,ollama:hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M,ollama:qwen3.5:9b-mtp-q8_0,ollama:hf.co/unsloth/Qwen3.5-9B-GGUF:Q8_0,ollama:gemma4:12b,ollama:hf.co/unsloth/gemma-4-12b-it-GGUF:Q4_K_M,ollama:gpt-oss:20b,ollama:hf.co/unsloth/GLM-4.7-Flash-GGUF:Q4_K_M,ollama:hf.co/unsloth/Qwen3.5-35B-A3B-GGUF:Q4_K_M",
+  "reps": 1,
+  "casos": "casos.json",
+  "ids": "",
+  "categorias": "",
+  "cenario": "A"
+}

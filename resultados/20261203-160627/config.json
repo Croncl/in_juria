@@ -1,0 +1,9 @@
+{
+  "arq": "workflow",
+  "modelos": "ollama:qwen3.5:4b,ollama:qwen3.5:9b-mtp-q8_0,ollama:gemma4:12b,ollama:gpt-oss:20b,ollama:hf.co/unsloth/Qwen3.5-35B-A3B-GGUF:Q4_K_M",
+  "reps": 1,
+  "casos": "casos.json",
+  "ids": "",
+  "categorias": "",
+  "cenario": "A"
+}

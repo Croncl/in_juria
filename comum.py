@@ -63,6 +63,31 @@ async def evidencias(consulta: str, k: int = 4) -> str:
         return await chamar_mcp("buscar_fontes", {"consulta": consulta, "k": k})
 
 
+# Busca por quesito (CPP-483: materialidade, autoria, absolvição). Buscar só com a narrativa
+# traz os artigos do TIPO PENAL (morte, arma -> CP-121), mas quase nunca os que DECIDEM o caso
+# (excludentes, dúvida/absolvição), escritos em linguagem jurídica que a narrativa não usa.
+# Medido em casos.json (cobertura das fontes esperadas): narrativa k=4 -> 40%; por quesito -> 92%.
+# BUSCA=simples volta ao comportamento antigo (para comparação no relatório).
+BUSCA = os.getenv("BUSCA", "quesitos")
+CONSULTAS_QUESITOS = [
+    ("autoria", "dúvida sobre a autoria ou falta de prova: absolvição, presunção de inocência", 3),
+    ("absolvicao", "legítima defesa, estado de necessidade, exclusão de ilicitude, inimputabilidade: "
+                   "o réu agiu para se defender ou defender outra pessoa", 3),
+]
+_TRECHO = re.compile(r"\[[A-Z]+-[0-9A-Z-]+\].*?\(fonte: [^)]*\)", re.S)
+
+
+async def evidencias_caso(caso: str) -> str:
+    """Fontes para julgar um caso (workflow e jurados; o agente monta as próprias consultas)."""
+    if BUSCA == "simples":
+        return await evidencias(caso)
+    blocos: dict[str, str] = {}
+    for consulta, k in [(caso, 5)] + [(q, k) for _, q, k in CONSULTAS_QUESITOS]:
+        for b in _TRECHO.findall(await evidencias(consulta, k)):
+            blocos.setdefault(re.sub(r"; relevância [\d.]+\)$", ")", b), b)  # sem repetir trecho
+    return "\n\n".join(blocos.values()) or "NENHUMA FONTE ENCONTRADA."
+
+
 # ---------------------------------------------------------------- prompt e decisão
 def mensagens(caso: str, evid: str, perfil: str = "", extra: str = ""):
     sistema = BASE + (f"\n\n{perfil}" if perfil else "")

@@ -8,9 +8,9 @@ protocolo: A2A JSON-RPC SendMessage
 # Pode ser sobrescrito pela variável de ambiente CENARIO.
 cenario: A
 
-# Modelo padrão (cenário A). PROVISÓRIO: definir após a comparação de modelos.
+# Modelo padrão (cenário A).
 # Pode ser sobrescrito pela variável de ambiente LLM_MODEL.
-modelo_padrao: ollama:qwen3.5:4b     # [ ]
+modelo_padrao: ollama:gemma4:12b     # escolhido pela comparação de 2026-12-03 (resultados/20261203-140357 e -160627)
 
 geracao:                             # [ ] parâmetros padrão
   temperatura: 0.0

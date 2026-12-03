@@ -20,6 +20,7 @@ import json
 import os
 import statistics as st
 import time
+import urllib.request
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -54,12 +55,51 @@ def fleiss_kappa(tabelas: list[Counter], n: int = 7) -> tuple[float | None, floa
     return kappa, p_bar
 
 
+OLLAMA = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
+if not OLLAMA.startswith("http"):
+    OLLAMA = "http://" + OLLAMA
+
+
+def _ollama(rota: str, corpo: dict | None = None) -> dict:
+    req = urllib.request.Request(f"{OLLAMA}{rota}", data=json.dumps(corpo).encode() if corpo else None,
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(r.read() or b"{}")
+
+
+def descarregar_llms():
+    """Tira da memória os LLMs carregados (mantém o modelo de embeddings). Sem isso, o modelo
+    seguinte pode ser carregado em parte na CPU enquanto o anterior ainda ocupa a iGPU,
+    e a latência medida fica inflada (aconteceu: qwen3.5:4b foi de 8 s para 24 s por caso)."""
+    try:
+        for m in _ollama("/api/ps").get("models", []):
+            if m["name"] != llm.EMB.removeprefix("ollama:") and "bge" not in m["name"]:
+                _ollama("/api/generate", {"model": m["name"], "keep_alive": 0})
+    except Exception as ex:
+        print(f"  aviso: não consegui descarregar os modelos ({type(ex).__name__})")
+
+
+def checar_gpu(modelo: str):
+    """Avisa se o modelo não ficou 100% na GPU (latência não comparável com os demais)."""
+    try:
+        nome = modelo.removeprefix("ollama:")
+        for m in _ollama("/api/ps").get("models", []):
+            if m["name"] == nome and m.get("size_vram", 0) < m.get("size", 0):
+                print(f"  AVISO: {nome} está {m['size_vram'] / m['size']:.0%} na GPU; latência não comparável")
+    except Exception:
+        pass
+
+
 async def aquecer(modelo: str):
     """Carrega o modelo antes de medir (a 1ª carga não deve contar como latência)."""
+    if modelo.startswith("ollama:"):
+        descarregar_llms()
     try:
         await llm.get_model(modelo).ainvoke("ok")
     except Exception as ex:
         print(f"  aviso: aquecimento falhou ({type(ex).__name__})")
+    if modelo.startswith("ollama:"):
+        checar_gpu(modelo)
 
 
 async def avaliar(casos, arqs, modelos, reps, pasta: Path):
