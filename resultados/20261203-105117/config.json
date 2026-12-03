@@ -1,0 +1,9 @@
+{
+  "arq": "workflow,juri",
+  "modelos": "ollama:qwen3.5:4b",
+  "reps": 1,
+  "casos": "casos.json",
+  "ids": "c09,c27,c34",
+  "categorias": "",
+  "cenario": "A"
+}

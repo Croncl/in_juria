@@ -59,3 +59,9 @@ reconheça: [...] VI - existirem circunstâncias que excluam o crime ou isentem 
 [...]; VII - não existir prova suficiente para a condenação.
 Leitura para o júri simulado: a mesma lógica orienta o jurado leigo: prova insuficiente leva à
 absolvição.
+
+## STF-603 - Latrocínio não vai a júri
+Súmula 603 do STF: A competência para o processo e julgamento de latrocínio é do juiz singular e
+não do Tribunal do Júri.
+Leitura para o júri simulado: no latrocínio (roubo seguido de morte) o objetivo principal é o
+patrimônio; por isso não é tratado como crime doloso contra a vida para fins de competência.
