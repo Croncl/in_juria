@@ -288,15 +288,25 @@ diferente por íntima convicção; essa diferença também é objeto de análise
 
 ## 9. Comparação das três arquiteturas
 
-> _Preencher com a saída de `python avaliar.py`._
-> Modelo: ___ · Cenário: A · Casos: ___ · Repetições: ___ · Preço de referência: ___ USD/1M tokens
+> Saída de `python avaliar.py --arq workflow,agente --modelos ollama:gemma4:12b`
+> ([resultados/20261204-071042](resultados/20261204-071042/resumo.md)).
+> Modelo: gemma4:12b · Cenário: A · Casos: 34 (30 valem para as arquiteturas 1 e 2) · Repetições: 1 · Preço de referência: 0 USD/1M tokens (local)
 
 | Arquitetura | Acerto | Tokens/caso | Latência/caso (s) | Custo/caso (USD) | % revisão | Falhas formato | Citação correta | Nota juiz |
 |---|---|---|---|---|---|---|---|---|
-| 1 · Workflow | | | | | | | | |
-| 2 · Agente | | | | | | | | |
-| 3 · Júri (incomunicável) | | | | | | | | |
+| 1 · Workflow | 97% (29/30) | 2076 | 20,4 | 0 | 10% | 0 | 93% | |
+| 2 · Agente | 100% (30/30) | 2746 | 18,8 | 0 | 10% | 0 | 80% | |
+| 3 · Júri (incomunicável) | _aguarda os perfis dos jurados_ | | | | | | | |
 | 3 · Júri (deliberação) | | | | | | | | |
+
+**Leitura (arquiteturas 1 e 2).** As duas empatam na prática: o único erro do workflow foi o
+c22 (categoria *limite*: tiro pelas costas em quem já fugia), em que ele aceitou a legítima
+defesa sem notar que a agressão tinha cessado. O agente acertou esse caso. Em troca, o agente
+**cita pior** (80% × 93%): ele decide quantas buscas fazer e em geral faz só uma (35 buscas em
+30 casos), enquanto o workflow busca sempre por quesito do CPP-483 (narrativa, autoria/dúvida,
+teses de absolvição). O agente gasta 32% mais tokens (2 chamadas ao LLM por caso, contra 1),
+mas com contexto menor em cada uma, e a latência fica parecida. Nos 4 casos de injeção, as duas
+acertaram todos. Com 30 casos e 1 repetição, 1 caso de diferença (3 pontos) não é significativo.
 
 **Cenários de modelo da arquitetura 3**
 

@@ -1,0 +1,9 @@
+{
+  "arq": "workflow,agente",
+  "modelos": "ollama:gemma4:12b",
+  "reps": 1,
+  "casos": "casos.json",
+  "ids": "",
+  "categorias": "",
+  "cenario": "A"
+}
