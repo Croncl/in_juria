@@ -44,6 +44,16 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
 
 ## Tarefas
 
+### T0 · Revisar o branch `refactor/prompt-comum` — autor das fichas + P3
+- O que é igual para os 7 jurados (papel no júri, critério de decisão, regras de
+  imparcialidade, formato) saiu dos perfis e foi para `config/juri.yaml` (`regras_jurados`).
+  `regras_gerais` não mudou, então os resultados das arquiteturas 1 e 2 continuam válidos.
+- Perfis: só o perfil humano e o "Você é…". Skills: só "Como avaliar" e "Cuidados" próprios.
+  "Adaptações para modelo pequeno" virou `resumo_curto` na skill (guardado, não vai ao prompt).
+- Prompt de cada jurado 36% menor (~3,6 mil tokens a menos por caso nos 7 jurados); teste com
+  2 jurados votou no formato certo e manteve a voz da persona.
+- [ ] Revisar e mesclar na `main` **antes** da T1, para a linha de base já usar o prompt novo.
+
 ### T1 · Rodar a arquitetura 3 no cenário A — P3
 - [ ] Subir MCP e jurados (`python mcp_server.py`, `CENARIO=A python subir_jurados.py`).
 - [ ] `python avaliar.py --arq multiagente` nos modos `incomunicavel` e `deliberacao`

@@ -188,9 +188,11 @@ código usa ficam em:
 
 | Arquivo | Conteúdo |
 |---|---|
-| `config/juri.yaml` | configuração comum: servidor, modelo padrão, parâmetros de geração, regra do veredicto, regras gerais do júri |
-| `perfis/jurado_N.md` | Agent Card, modelo por cenário, parâmetros próprios, perfil humano, prompt de sistema |
-| `skills/jurado_N/SKILL.md` | skill única de cada jurado (id, name, description, tags, examples) |
+| `config/juri.yaml` | configuração comum: servidor, modelo padrão, parâmetros de geração, regra do veredicto, `regras_gerais` (as 3 arquiteturas) e `regras_jurados` (papel, imparcialidade e critério iguais para os 7) |
+| `perfis/jurado_N.md` | Agent Card, modelo por cenário, parâmetros próprios, perfil humano e o "Você é…" (só o que é próprio do jurado) |
+| `skills/jurado_N/SKILL.md` | skill única de cada jurado (id, name, description, tags, examples) + como avaliar as provas e cuidados próprios |
+
+O prompt de cada jurado é montado em `jurado.py` nesta ordem: `regras_gerais` → `regras_jurados` → perfil → skill. O formato da resposta não é repetido em texto: o esquema `Voto` (`schema.py`) o impõe.
 
 **Quadro-resumo**
 
