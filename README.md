@@ -192,17 +192,17 @@ código usa ficam em:
 | `perfis/jurado_N.md` | Agent Card, modelo por cenário, parâmetros próprios, perfil humano, prompt de sistema |
 | `skills/jurado_N/SKILL.md` | skill única de cada jurado (id, name, description, tags, examples) |
 
-**Quadro-resumo** _(preencher a partir das fichas)_
+**Quadro-resumo**
 
 | Nº | Nome | Profissão | Perfil / tendência | Skill | Porta | Modelo (A) | Modelo (B) |
 |---|---|---|---|---|---|---|---|
-| 1 | | | | | 8001 | | |
-| 2 | | | | | 8002 | | |
-| 3 | | | | | 8003 | | |
-| 4 | | | | | 8004 | | |
-| 5 | | | | | 8005 | | |
-| 6 | | | | | 8006 | | |
-| 7 | | | | | 8007 | | |
+| 1 | Antônio Ferreira da Silva | Operário metalúrgico | Pragmático e observador, valoriza evidências concretas e registros materiais | Avaliação de evidências materiais | 8001 | Gemma 4 12B | Qwen 3.5 4B |
+| 2 | Maria das Dores Oliveira | Dona de casa | Empática e conciliadora, valoriza as circunstâncias humanas e emocionais | Análise do contexto humano | 8002 | Gemma 4 12B | Gemma 4 E2B |
+| 3 | Ricardo Almeida Monteiro | Engenheiro mecânico | Analítico e metódico, prioriza a lógica, a causalidade e a comparação de hipóteses | Análise lógica e causal | 8003 | Gemma 4 12B | Qwen 3.5 9B |
+| 4 | Lucas Gabriel Ribeiro | Estudante universitário e estagiário | Curioso e questionador, prioriza a investigação e a autenticidade das informações | Verificação da confiabilidade das fontes | 8004 | Gemma 4 12B | Gemma 4 E2B |
+| 5 | Jéssica Andrade Souza | Empregada doméstica | Observadora e comunicativa, valoriza a igualdade de tratamento e as relações sociais | Análise das relações interpessoais | 8005 | Gemma 4 12B | Qwen 3.5 4B |
+| 6 | Ana Paula Rodrigues | Técnica de enfermagem | Criteriosa e cautelosa, valoriza documentos técnicos e evidências periciais | Interpretação de evidências técnicas | 8006 | Gemma 4 12B | Qwen 3.5 9B |
+| 7 | Sebastião Martins Pereira | Agricultor aposentado | Prudente e ponderado, valoriza a experiência e a avaliação das incertezas | Avaliação da dúvida e da incerteza | 8007 | Gemma 4 12B | Gemma 4 E2B |
 
 **Cenários de modelo** (`CENARIO=A|B|C`)
 
