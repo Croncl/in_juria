@@ -106,6 +106,20 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
 - [ ] Validar o tema com o professor da disciplina.
 - Lembrete: **todos** precisam saber explicar o projeto, o código, a arquitetura e os resultados.
 
+## Leituras por tarefa
+
+Referências completas na seção 17 do README.
+
+| Tarefa | Ler |
+|---|---|
+| T3 · traços | Big Five: Goldberg (1990), John & Srivastava (1999); questionário curto TIPI (Gosling et al., 2003); versão brasileira (Andrade, 2008) |
+| T3 · atitudes de jurado | Juror Bias Scale (Kassin & Wrightsman, 1983; Myers & Lecci, 1998); PJAQ (Lecci & Myers, 2008) |
+| T3 · vivências | Generative Agents (Park et al., 2023); Story Model do jurado (Pennington & Hastie, 1992) |
+| T3 · validar a persona | Serapio-García et al. (2023) e PersonaLLM (Jiang et al., 2024): aplicar o questionário ao próprio jurado para conferir se ele mantém os traços |
+| T4 · pares contrafactuais | Kusner et al. (2017); Garg et al. (2019); Mitchell et al. (2005), meta-análise de viés em júri simulado |
+| T1/T2 · kappa | Fleiss (1971); Landis & Koch (1977) para interpretar o valor |
+| T5 · LLM-as-judge | Zheng et al. (2023) |
+
 ## Ordem sugerida
 
 ```

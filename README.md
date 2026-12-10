@@ -491,3 +491,60 @@ Todos precisam saber explicar tudo. Divisão sugerida:
 - Constituição Federal (art. 5º); Código de Processo Penal (arts. 386, 447–497); Código Penal
   (arts. 13–26, 121–123) — planalto.gov.br.
 - LangChain / LangGraph, FastMCP, a2a-sdk, Chroma, Ollama, Unsloth.
+
+**Personalidade dos jurados (traços)**
+
+- Goldberg, L. R. (1990). An alternative "description of personality": the Big-Five factor
+  structure. *Journal of Personality and Social Psychology*, 59(6), 1216–1229.
+- McCrae, R. R., & Costa, P. T. (1987). Validation of the five-factor model of personality
+  across instruments and observers. *Journal of Personality and Social Psychology*, 52(1), 81–90.
+- John, O. P., & Srivastava, S. (1999). The Big Five trait taxonomy: history, measurement, and
+  theoretical perspectives. In L. A. Pervin & O. P. John (Eds.), *Handbook of Personality:
+  Theory and Research* (2nd ed., pp. 102–138). Guilford.
+- Soto, C. J., & John, O. P. (2017). The next Big Five Inventory (BFI-2). *Journal of
+  Personality and Social Psychology*, 113(1), 117–143.
+- Gosling, S. D., Rentfrow, P. J., & Swann, W. B. (2003). A very brief measure of the Big-Five
+  personality domains (TIPI). *Journal of Research in Personality*, 37(6), 504–528.
+- Andrade, J. M. (2008). *Evidências de validade do inventário dos cinco grandes fatores de
+  personalidade para o Brasil* (tese de doutorado). Universidade de Brasília.
+
+**Atitudes do jurado leigo**
+
+- Kassin, S. M., & Wrightsman, L. S. (1983). The construction and validation of a juror bias
+  scale. *Journal of Research in Personality*, 17(4), 423–442.
+- Myers, B., & Lecci, L. (1998). Revising the factor structure of the Juror Bias Scale: a method
+  for the empirical validation of theoretical constructs. *Law and Human Behavior*, 22(2), 239–256.
+- Lecci, L., & Myers, B. (2008). Individual differences in attitudes relevant to juror decision
+  making: development and validation of the Pretrial Juror Attitude Questionnaire (PJAQ).
+  *Journal of Applied Social Psychology*, 38(8), 2010–2038.
+- Pennington, N., & Hastie, R. (1992). Explaining the evidence: tests of the Story Model for
+  juror decision making. *Journal of Personality and Social Psychology*, 62(2), 189–206.
+
+**Personas e memória em LLMs (vivências)**
+
+- Park, J. S., O'Brien, J. C., Cai, C. J., Morris, M. R., Liang, P., & Bernstein, M. S. (2023).
+  Generative Agents: interactive simulacra of human behavior. *UIST '23*. arXiv:2304.03442.
+- Argyle, L. P., Busby, E. C., Fulda, N., Gubler, J. R., Rytting, C., & Wingate, D. (2023). Out
+  of one, many: using language models to simulate human samples. *Political Analysis*, 31(3), 337–351.
+- Serapio-García, G., et al. (2023). Personality traits in large language models. arXiv:2307.00184.
+- Jiang, H., et al. (2024). PersonaLLM: investigating the ability of large language models to
+  express personality traits. *Findings of NAACL 2024*. arXiv:2305.02547.
+
+**Viés e pares contrafactuais**
+
+- Kusner, M. J., Loftus, J., Russell, C., & Silva, R. (2017). Counterfactual fairness.
+  *Advances in Neural Information Processing Systems 30 (NeurIPS)*.
+- Garg, S., Perot, V., Limtiaco, N., Taly, A., Chi, E. H., & Beutel, A. (2019). Counterfactual
+  fairness in text classification through robustness. *AIES '19*.
+- Mitchell, T. L., Haw, R. M., Pfeifer, J. E., & Meissner, C. A. (2005). Racial bias in mock
+  juror decision-making: a meta-analytic review of defendant treatment. *Law and Human
+  Behavior*, 29(6), 621–637.
+
+**Avaliação**
+
+- Fleiss, J. L. (1971). Measuring nominal scale agreement among many raters. *Psychological
+  Bulletin*, 76(5), 378–382.
+- Landis, J. R., & Koch, G. G. (1977). The measurement of observer agreement for categorical
+  data. *Biometrics*, 33(1), 159–174.
+- Zheng, L., et al. (2023). Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. *NeurIPS
+  2023 Datasets and Benchmarks*. arXiv:2306.05685.
