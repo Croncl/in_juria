@@ -10,7 +10,7 @@
 |---|---|
 | Servidor de inferência | [ ] |
 | Formato de saída esperado | [ ] |
-| Regras gerais do júri | [ ] |
+| Regras gerais do júri | `config/juri.yaml`: `regras_gerais` (3 arquiteturas) e `regras_jurados` (só os 7 jurados) |
 | Protocolo | A2A · JSON-RPC · SendMessage |
 | Modelo padrão (cenário A: modelo único) | [ ] |
 | Parâmetros padrão de geração | temperatura: [ ] · top_p: [ ] · seed: [ ] |
@@ -64,14 +64,12 @@
 - Parâmetros próprios de geração (se diferirem do padrão): temperatura [ ] · top_p [ ] · seed [ ]
 - Idioma / desempenho em português: [ ]
 
-**D. Prompt de sistema**
+**D. Prompt de sistema** (só o que é próprio deste jurado)
 - Perfil ("Você é..."): [ ]
-- Papel no júri: [ ]
-- Como avaliar as provas: [ ]
-- Critério de decisão: [ ]
-- Formato obrigatório da resposta: [ ]
-- O que não deve fazer: [ ]
-- Adaptações do prompt para modelo pequeno (instruções mais curtas, exemplos, formato rígido): [ ]
+
+> Papel no júri, critério de decisão (dúvida razoável), regras de imparcialidade e formato da
+> resposta são **iguais para os 7** e ficam em `config/juri.yaml` (`regras_gerais` +
+> `regras_jurados`). O formato é imposto pelo esquema `Voto` (`schema.py`). Não repita aqui.
 
 **E. Skill (única, própria deste agente)**
 - id: [ ]
@@ -79,8 +77,9 @@
 - description: [ ]
 - tags: [ ]
 - examples: [ ]
-- Entrada: [ ]
-- Saída: [ ]
+- Como avaliar (método próprio de analisar as provas): [ ]
+- Cuidados (o que este jurado, em particular, deve evitar): [ ]
+- resumo_curto (versão curta, reservada para modelos pequenos; não vai ao prompt): [ ]
 
 **F. Ferramentas (se houver)**
 - Ferramenta: [ ] → Finalidade: [ ]
