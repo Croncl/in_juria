@@ -93,7 +93,8 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
 - [x] 12 vivências por jurado (84) em `perfis/vivencias/jurado_N.md`, indexadas na coleção
   `vivencias` do Chroma; a ferramenta MCP `lembrar` devolve as **2 mais parecidas** com o caso
   (`VIVENCIAS_K`, 0 desliga). O jurado é instruído a citar no máximo uma, só se tiver relação.
-- [ ] Reconstruir o índice (`python -m rag.ingestao`) e fazer um teste curto com o modelo.
+- [x] Índice reconstruído (84 vivências) e teste curto por API (11/12): votos certos, voz da
+  persona visível; em casos claros nenhum jurado citou lembrança (como pede a regra).
 - [ ] **Grupo decide:** Ricardo (jurado 3) tem `duvida_para_absolver: 4`, mas o texto diz que
   pouca dúvida já o faz hesitar (seria 1–2). Mudar a nota ou o texto?
 - [ ] **Grupo decide:** diversidade. Nenhum jurado é claramente punitivo ou pró-acusação;
@@ -157,9 +158,12 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
 - [x] ModelScope recusa `json_schema` → usa `function_calling` (escolhido por provedor em
   `estruturado()`). Endpoint `.ai` (o `.cn` não funciona com a nossa conta).
 - [x] Workflow testado por API: ~5 s por caso (local: ~20 s).
-- [ ] Agente por API: com o Gemma ele faz mais buscas e estoura `MAX_PASSOS = 10`; o Gemini
-  devolve 503 de vez em quando. Ajustar o limite/prompt e repetir.
-- [ ] Júri por API: testar 2 casos antes da rodada completa (cotas por minuto).
+- [x] Agente por API: `MAX_PASSOS` passou de 10 para 16 (configurável). Com Qwen4-35B-A3B,
+  5/5 casos certos (um de cada categoria), 8,7 s e ~3,4 mil tokens por caso, citação 100%.
+- [x] Júri por API (Qwen, cenário A, `PARALELO=1`): c01 e c09 certos nos dois modos, ~17–21 s
+  por caso (local: ~206 s), ~38 mil tokens por caso (personas + vivências; antes ~20 mil).
+- [ ] Gemma no Gemini: em 11/12 os modelos Gemma (26B e 31B) davam 503 imediato o tempo todo,
+  enquanto os Gemini (flash-lite) respondiam. Repetir o teste antes de decidir.
 - Descartados: GLM-4.7-Flash (429 constante no ModelScope); FreeAI `auto/...` só para demo
   (o roteador troca de modelo sozinho).
 

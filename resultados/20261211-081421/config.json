@@ -1,0 +1,9 @@
+{
+  "arq": "agente",
+  "modelos": "modelscope:Qwen/Qwen4-35B-A3B",
+  "reps": 1,
+  "casos": "casos.json",
+  "ids": "c01,c09,c16,c22,c27",
+  "categorias": "",
+  "cenario": "A"
+}

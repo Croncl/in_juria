@@ -1,0 +1,9 @@
+{
+  "arq": "juri,juri_delib",
+  "modelos": "modelscope:Qwen/Qwen4-35B-A3B",
+  "reps": 1,
+  "casos": "casos.json",
+  "ids": "c01,c09",
+  "categorias": "",
+  "cenario": "A"
+}

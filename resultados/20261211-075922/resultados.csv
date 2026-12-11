@@ -1,0 +1,3 @@
+modelo,arquitetura,rep,caso,categoria,esperado,veredicto,acerto,certeza,tokens,latencia_s,custo_usd,humano,falhas_formato,chamadas_llm,citacao_correta,alerta_injecao,placar,justificativa,erro
+gemini:gemma-4-26b-a4b-it,agente,1,c01,prova_robusta,culpado,,0,,0,267.54,0.0,0,0,0,0,0,{},,OpenAIAPIError: Error code: 503
+gemini:gemma-4-26b-a4b-it,agente,1,c09,prova_fraca,inocente,,0,,0,584.03,0.0,0,0,0,0,0,{},,OpenAITimeoutError: Request timed out.
