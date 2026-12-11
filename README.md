@@ -455,12 +455,12 @@ pequenos também alimentam o **cenário B**. Os GGUF também estão no
 
 | Modelo | Origem | Quant. | Tamanho | Acerto | Latência/caso | Tokens/s | Falhas formato |
 |---|---|---|---|---|---|---|---|
-| qwen3.5:4b (**base**) | Ollama | Q4_K_M | 3,3 GB | | | ~31 | |
+| qwen3.5:4b (**base**) | Ollama | Q4_K_M | 3,3 GB | 2/2¹ | 16 s¹ | ~31 | 0 |
 | hf.co/unsloth/Qwen3.5-4B-GGUF | Unsloth | Q4_K_M | 2,7 GB | | | | |
 | hf.co/unsloth/Qwen3.5-4B-GGUF | Unsloth | UD-Q6_K_XL | 4,2 GB | | | | |
 | qwen3.5:9b-mtp-q8_0 | Ollama | Q8_0 | 12 GB | | | | |
 | hf.co/unsloth/Qwen3.5-9B-GGUF | Unsloth | Q8_0 | 9,5 GB | | | | |
-| gemma4:12b | Ollama | Q4_K_M | 8 GB | | | ~21 | |
+| gemma4:12b | Ollama | Q4_K_M | 8 GB | 2/2¹ | 41 s¹ | ~21 | 0 |
 | hf.co/unsloth/gemma-4-12b-it-GGUF | Unsloth | Q4_K_M | | | | | |
 | hf.co/unsloth/gemma-4-E2B-it-GGUF | Unsloth | Q4_K_M | | | | | |
 
@@ -470,9 +470,18 @@ integrada, cujo limite é a banda de memória.
 
 | Modelo | Total / ativos | Quant. | Tamanho | Acerto | Latência/caso | Tokens/s | Falhas formato | No Groq? |
 |---|---|---|---|---|---|---|---|---|
-| gpt-oss:20b | 21B / ~3,6B | MXFP4 | 13 GB | | | | | sim |
+| gpt-oss:20b | 21B / ~3,6B | MXFP4 | 13 GB | 2/2¹ | **20 s**¹ | | 0 | sim |
 | hf.co/unsloth/GLM-4.7-Flash-GGUF | ~30B / ~3B | Q4_K_M | 18 GB | | | | | |
-| hf.co/unsloth/Qwen3.5-35B-A3B-GGUF | 35B / ~3B | Q4_K_M | ~20 GB | | | | | |
+| hf.co/unsloth/Qwen3.5-35B-A3B-GGUF | 35B / ~3B | Q4_K_M | ~20 GB | 2/2¹ | 31 s¹ | | 0 | |
+
+¹ Teste de 11/12/2026: **uma chamada real de jurado** (jurado_1 com persona, 2 vivências e
+fontes; ~4,7 mil tokens), casos c01 e c19; latência = c19, com o modelo já carregado (a 1ª
+chamada, com carga, levou 20–50 s). Amostra pequena: só mostra viabilidade. Leitura: os MoE
+rodam bem na iGPU, porque o limite é a banda de memória e só ~3 B parâmetros são lidos por
+token. O **gpt-oss:20b** é 2× mais rápido que o gemma4:12b da linha de base: um júri inteiro
+(juiz + 7 jurados em série) fica em ~2,5–3 min por caso, e os 34 casos cabem numa noite, sem
+cota. É também o modelo que o Groq serve por API (avaliar local e fazer o deploy no mesmo
+modelo).
 
 **Modelos por API (escolhidos para os testes)** — duas famílias, ambos MoE com poucos
 parâmetros ativos e gratuitos. A cota conta chamadas, não tokens.
