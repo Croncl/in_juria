@@ -52,7 +52,7 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
   "Adaptações para modelo pequeno" virou `resumo_curto` na skill (guardado, não vai ao prompt).
 - Prompt de cada jurado 36% menor (~3,6 mil tokens a menos por caso nos 7 jurados); teste com
   2 jurados votou no formato certo e manteve a voz da persona.
-- [ ] Revisar e mesclar na `main` **antes** da T1, para a linha de base já usar o prompt novo.
+- [x] Revisar e mesclar na `main` **antes** da T1, para a linha de base já usar o prompt novo.
 
 ### T1 · Rodar a arquitetura 3 no cenário A — P3
 - [ ] Subir MCP e jurados (`python mcp_server.py`, `CENARIO=A python subir_jurados.py`).
