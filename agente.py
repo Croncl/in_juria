@@ -3,7 +3,7 @@ import os
 from langchain.agents import create_agent
 from langchain.agents.structured_output import ToolStrategy
 from langchain.tools import tool
-from comum import (BASE, chamar_mcp, evidencias, fontes_validas, precisa_humano, sanitizar,
+from comum import (BASE, chamar_mcp, evidencias, fontes_validas, ids_fontes, precisa_humano, sanitizar,
                    suspeita_injecao, tem_dado_pessoal)
 from llm import get_model
 from obs import etapa
@@ -56,6 +56,7 @@ async def rodar(caso: str) -> dict:
     alerta = suspeita_injecao(caso)
     return {**v, "fontes": validas or v["fontes"], "tokens": tokens, "falhas_formato": 0,
             "chamadas_llm": sum(1 for m in msgs if m.type == "ai"), "buscas": len(coletado),
+            "recuperadas": ids_fontes("\n".join(coletado)),
             "alertas": {"injecao": alerta, "dado_pessoal": tem_dado_pessoal(c),
                         "sem_busca": not coletado},
             "humano": precisa_humano(v["certeza"], alerta=alerta or not coletado)}

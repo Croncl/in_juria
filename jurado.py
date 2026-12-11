@@ -18,7 +18,7 @@ from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
 from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
-from comum import chamar_mcp, decidir, evidencias_caso, mensagens, sanitizar
+from comum import ids_fontes, chamar_mcp, decidir, evidencias_caso, mensagens, sanitizar
 from llm import CENARIO, LLM, config
 from obs import etapa, registrar
 
@@ -68,6 +68,7 @@ async def julgar(cfg: dict, entrada: str) -> dict:
                   "\nReconsidere seu voto; mude só se o argumento for melhor.")
     perfil = (f"{REGRAS_JURADOS}\n\nSEU PERFIL:\n{cfg['perfil']}\n\n"
               f"SUA FORMA DE AVALIAR ({cfg['skill'].get('name')}):\n{cfg['skill']['corpo']}")
+    lembrancas = []
     if VIVENCIAS_K:
         lembrancas = await chamar_mcp("lembrar", {"jurado": cfg["nome"], "caso": caso, "k": VIVENCIAS_K})
         if lembrancas:
@@ -75,10 +76,13 @@ async def julgar(cfg: dict, entrada: str) -> dict:
                        + "\n\n".join(lembrancas))
     with etapa("jurado.julgar", jurado=cfg["nome"], modelo=cfg["modelo"],
                rodada=2 if pedido.get("outros_votos") else 1):
-        voto, tokens, falhas = await decidir(mensagens(caso, await evidencias_caso(caso), perfil, extra.strip()),
+        evid = await evidencias_caso(caso)
+        voto, tokens, falhas = await decidir(mensagens(caso, evid, perfil, extra.strip()),
                                              modelo=cfg["modelo"], geracao=cfg["geracao"])
+    # lembrancas e recuperadas: para a interface mostrar o que o jurado leu (transparência)
     return {"jurado": cfg["nome"], "modelo": cfg["modelo"], "tokens": tokens,
-            "falhas_formato": falhas, **voto.model_dump()}
+            "falhas_formato": falhas, "lembrancas": lembrancas or [],
+            "recuperadas": ids_fontes(evid), **voto.model_dump()}
 
 
 class Executor(AgentExecutor):

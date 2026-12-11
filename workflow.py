@@ -2,7 +2,7 @@
 preparar (guardrails) > buscar (MCP/RAG) > julgar > refletir (revisa citação; 1 nova tentativa)."""
 from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
-from comum import (decidir, evidencias_caso, fontes_validas, mensagens, precisa_humano,
+from comum import (decidir, evidencias_caso, fontes_validas, ids_fontes, mensagens, precisa_humano,
                    sanitizar, suspeita_injecao, tem_dado_pessoal)
 from obs import etapa
 
@@ -63,4 +63,5 @@ async def rodar(caso: str) -> dict:
     return {**v, "tokens": e["tokens"], "falhas_formato": e["falhas_formato"],
             "chamadas_llm": 1 + e["revisoes"] + e["falhas_formato"],
             "alertas": {"injecao": e["alerta_injecao"], "dado_pessoal": e["dado_pessoal"]},
+            "recuperadas": ids_fontes(e["evid"]), "revisoes": e["revisoes"],
             "humano": precisa_humano(v["certeza"], alerta=e["alerta_injecao"])}

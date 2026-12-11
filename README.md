@@ -507,10 +507,25 @@ OpenRouter (429 do provedor de origem) e FreeAI `auto/...`
 
 ## 11. Deploy e interface
 
-**Interface** (`app.py`, Streamlit) _(a fazer)_: o professor cola o caso hipotético e vê o
-veredicto, o placar, o voto e a justificativa de cada jurado (com nome e perfil), as fontes
-citadas e a certeza. Quando o caso exige revisão, aparece a tela de revisão. Há também o
-histórico das sessões.
+**Interface** (`app.py`, Streamlit; `streamlit run app.py`). Duas páginas:
+
+- **Julgar ao vivo:** escolhe um dos 34 casos (ou escreve um caso novo), a arquitetura e, no
+  júri, o modo (incomunicável ou deliberação se 4×3). O júri aparece **passo a passo**: o
+  juiz-presidente analisa o caso (crime, competência, quesitos) e, se não for da competência
+  do júri, devolve ao professor (handoff) sem convocar ninguém; senão, cada um dos 7 cartões
+  de jurado se preenche quando o voto chega, com veredicto, certeza, justificativa, modelo e
+  tokens. Depois vêm o placar e, se houver deliberação, a 2ª rodada. Tudo o que o modelo usou
+  fica em seções que se abrem sob demanda: as fontes recuperadas e as citadas (com o texto
+  completo, via MCP `obter_fonte`, e um alerta se o modelo citou uma fonte que não recebeu),
+  as lembranças (vivências) que entraram no prompt de cada jurado, o perfil do jurado, o
+  texto depois dos guardrails (PII mascarada, alerta de injeção) e os motivos da revisão humana.
+  O veredicto final é comparado com o rótulo do caso.
+- **Jurados:** perfil humano, Agent Card (o que o orquestrador vê), modelo em cada cenário,
+  skill, traços (Big Five e atitudes, com justificativas) e as vivências de cada jurado.
+
+A barra lateral escolhe o modelo (juiz-presidente, workflow, agente e os jurados no cenário A),
+liga o paralelismo dos jurados (série com modelo local, paralelo por API) e sobe ou para o
+servidor MCP e os 7 jurados (cenário A, B ou C), sem precisar de outros terminais.
 
 **Opções de deploy** (o Ollama do computador local não fica acessível por si só):
 
@@ -610,7 +625,7 @@ python -m rag.ingestao          # cria o índice Chroma (rag/indice/): fontes le
 ```bash
 python mcp_server.py                         # terminal 1 — servidor MCP (porta 8100)
 CENARIO=A python subir_jurados.py            # terminal 2 — 7 jurados A2A (8001–8007), só para a arquitetura 3
-streamlit run app.py                         # terminal 3 — interface (a fazer)
+streamlit run app.py                         # interface (também sobe MCP e jurados pela barra lateral)
 python avaliar.py --reps 3                   # avaliação → resultados/ (a fazer)
 ```
 

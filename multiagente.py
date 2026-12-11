@@ -47,20 +47,35 @@ def perguntar(c: dict, texto: str) -> dict:
     return r["result"]["message"]["parts"][0]["data"]
 
 
-async def rodada(cards: list[dict], texto: str, n: int = 1) -> tuple[list[dict], list[str]]:
+def _sem_aviso(evento: str, dados: dict):
+    pass
+
+
+async def rodada(cards: list[dict], texto: str, n: int = 1, aviso=_sem_aviso) -> tuple[list[dict], list[str]]:
     """Consulta os jurados (n = nº da rodada, gravado em cada voto). Quem falha é consultado de
-    novo em série (REPETIR_JURADO vezes); se ainda falhar, é registrado e fica fora da contagem."""
-    async def um(c):
+    novo em série (REPETIR_JURADO vezes); se ainda falhar, é registrado e fica fora da contagem.
+    aviso(evento, dados): chamado a cada voto, na ordem em que chegam (interface ao vivo)."""
+    async def um(i, c):
+        aviso("votando", {"rodada": n, "jurado": c["name"], "i": i})
         try:
             with etapa("multi.jurado", jurado=c["name"]):
-                return {**await asyncio.to_thread(perguntar, c, texto), "rodada": n}
+                r = {**await asyncio.to_thread(perguntar, c, texto), "rodada": n}
         except Exception as ex:
-            return {"erro": f"{c['name']}: {type(ex).__name__}"}
-    res = await asyncio.gather(*(um(c) for c in cards)) if PARALELO else [await um(c) for c in cards]
+            r = {"erro": f"{c['name']}: {type(ex).__name__}"}
+        aviso("voto", {"rodada": n, "jurado": c["name"], "i": i, "voto": r})
+        return i, r
+    res: list = [None] * len(cards)
+    if PARALELO:
+        for fut in asyncio.as_completed([um(i, c) for i, c in enumerate(cards)]):
+            i, r = await fut
+            res[i] = r
+    else:
+        for i, c in enumerate(cards):
+            res[i] = (await um(i, c))[1]
     for _ in range(REPETIR_JURADO):
         for i, c in enumerate(cards):
             if "erro" in res[i]:
-                res[i] = await um(c)
+                res[i] = (await um(i, c))[1]
     return [r for r in res if "erro" not in r], [r["erro"] for r in res if "erro" in r]
 
 
@@ -97,7 +112,8 @@ def placar(votos: list[dict]) -> tuple[str, float, dict]:
     return venc, n / len(votos), dict(p)
 
 
-async def rodar(caso: str, urls=URLS, modo: str | None = None, previo: dict | None = None) -> dict:
+async def rodar(caso: str, urls=URLS, modo: str | None = None, previo: dict | None = None,
+                aviso=_sem_aviso) -> dict:
     """previo: resultado de uma rodada incomunicável do MESMO caso. No modo deliberação, a 1ª
     rodada é igual à do incomunicável; reaproveitá-la (avaliar.py) só chama os jurados de novo
     se o júri se dividir. Economiza ~metade das chamadas do júri na avaliação."""
@@ -114,7 +130,9 @@ async def rodar(caso: str, urls=URLS, modo: str | None = None, previo: dict | No
         tokens_jp = int(previo["tokens"]) - int(sum(v["tokens"] for v in votos))
         cards = None
     else:
+        aviso("triando", {"alertas": base["alertas"]})
         triagem, tokens_jp = await juiz_presidente(c_san)
+        aviso("triagem", {"triagem": triagem.model_dump() if triagem else None, "tokens": tokens_jp})
         if triagem and not triagem.competencia_juri:     # handoff: devolve ao professor
             return {**base, "veredicto": "fora_competencia", "justificativa": triagem.motivo,
                     "certeza": 0, "fontes": ["CF-5-XXXVIII"], "crime": triagem.crime,
@@ -124,24 +142,28 @@ async def rodar(caso: str, urls=URLS, modo: str | None = None, previo: dict | No
         crime = triagem.crime if triagem else ""
         cards = [await asyncio.to_thread(card, u) for u in urls]
         pedido = json.dumps({"caso": caso, "quesitos": quesitos}, ensure_ascii=False)
-        votos, falhas = await rodada(cards, pedido)
+        aviso("convocado", {"cards": cards})
+        votos, falhas = await rodada(cards, pedido, aviso=aviso)
     if not votos:
         raise RuntimeError(f"nenhum jurado respondeu: {falhas}")
     venc, frac, pl = placar(votos)
     finais, rodadas = votos, 1
 
+    aviso("placar", {"rodada": 1, "placar": pl, "vencedor": venc, "consenso": frac})
     if modo == "deliberacao" and frac < CONSENSO:
         rodadas = 2
+        aviso("deliberacao", {"placar": pl})
         cards = cards or [await asyncio.to_thread(card, u) for u in urls]
         pedido2 = json.dumps({"caso": caso, "quesitos": quesitos, "outros_votos": [
             {"veredicto": v["veredicto"], "justificativa": v["justificativa"]} for v in votos]},
             ensure_ascii=False)
-        votos2, falhas2 = await rodada(cards, pedido2, n=2)
+        votos2, falhas2 = await rodada(cards, pedido2, n=2, aviso=aviso)
         falhas += falhas2
         if votos2:
             finais = votos2
             venc, frac, pl = placar(votos2)
             votos = votos + votos2      # tokens das duas rodadas contam
+            aviso("placar", {"rodada": 2, "placar": pl, "vencedor": venc, "consenso": frac})
 
     lado = [v for v in finais if v["veredicto"] == venc] or finais
     certeza = sum(v["certeza"] for v in finais) / len(finais)

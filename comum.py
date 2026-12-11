@@ -131,6 +131,11 @@ async def decidir(msgs, tentativas: int = 2, modelo: str | None = None,
 _ID = re.compile(r"\[([A-Z]+-[0-9A-Z-]+)\]")
 
 
+def ids_fontes(evid: str) -> list[str]:
+    """Identificadores das fontes recuperadas, na ordem em que aparecem, sem repetir."""
+    return list(dict.fromkeys(_ID.findall(evid)))
+
+
 def fontes_validas(fontes: list[str], evid: str) -> list[str]:
     """Reflexão determinística: quais fontes citadas existem nas fontes recuperadas."""
     ids = set(_ID.findall(evid))

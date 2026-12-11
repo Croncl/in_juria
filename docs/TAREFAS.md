@@ -137,9 +137,9 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
 - **Pronto quando:** um caso 4×3 para no `interrupt()` e retoma após a decisão do professor.
 
 ### T7 · Interface e deploy — P5
-- [ ] `app.py` (Streamlit): colar o caso, escolher a arquitetura, ver o veredicto, o placar, o
+- [x] `app.py` (Streamlit): colar o caso, escolher a arquitetura, ver o veredicto, o placar, o
   voto, a justificativa e o perfil de cada jurado, as fontes, a certeza e a tela de revisão (T6).
-- [ ] Aviso de uso só para casos hipotéticos.
+- [x] Aviso de uso só para casos hipotéticos.
 - [ ] Escolher o deploy (seção 11) **depois** de T1/T2 e testar o link antes da apresentação.
   Com as APIs o júri pode rodar fora da máquina local; ver limites de cota (8 chamadas por caso).
 - Reserva local para a demo (só se a API cair; não entra na avaliação): `ollama:qwen3.5:4b` e
