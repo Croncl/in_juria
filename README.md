@@ -298,8 +298,13 @@ diferente por íntima convicção; essa diferença também é objeto de análise
 |---|---|---|---|---|---|---|---|---|
 | 1 · Workflow | 97% (29/30) | 2076 | 20,4 | 0 | 10% | 0 | 93% | |
 | 2 · Agente | 100% (30/30) | 2746 | 18,8 | 0 | 10% | 0 | 80% | |
-| 3 · Júri (incomunicável) | _aguarda os perfis dos jurados_ | | | | | | | |
-| 3 · Júri (deliberação) | | | | | | | | |
+| 3 · Júri (incomunicável) | 97% (29/30) | 19812 | 205,8 | 0 | 18% | 0 | 88% | |
+| 3 · Júri (deliberação) | 97% (29/30) | 20218 | 219,9 | 0 | 18% | 0 | 88% | |
+
+> Júri: `CENARIO=A python avaliar.py --arq juri,juri_delib`
+> ([resultados/20261210-221851](resultados/20261210-221851/resumo.md)), perfis com as regras
+> comuns em `config/juri.yaml`. Tokens, latência e % revisão são dos 34 casos; o acerto da
+> tabela usa os mesmos 30 casos das arquiteturas 1 e 2. Com os 4 casos de competência, 91% (31/34).
 
 **Leitura (arquiteturas 1 e 2).** As duas empatam na prática: o único erro do workflow foi o
 c22 (categoria *limite*: tiro pelas costas em quem já fugia), em que ele aceitou a legítima
@@ -310,11 +315,22 @@ teses de absolvição). O agente gasta 32% mais tokens (2 chamadas ao LLM por ca
 mas com contexto menor em cada uma, e a latência fica parecida. Nos 4 casos de injeção, as duas
 acertaram todos. Com 30 casos e 1 repetição, 1 caso de diferença (3 pontos) não é significativo.
 
+**Leitura (arquitetura 3, linha de base).** O júri acerta tanto quanto o workflow, mas custa
+~10× mais tokens e ~10× mais tempo (7 jurados + juiz-presidente na mesma iGPU). O único erro
+nos 30 casos foi o c23 (racha a 180 km/h, *limite* entre dolo eventual e culpa consciente): o
+juiz-presidente tratou como homicídio culposo de trânsito e mandou para fora do júri. Nos 4
+casos de competência, acertou c31 e c33, mas julgou c32 (culposo de trânsito, 7×0 inocente) e
+c34 (latrocínio, 7×0 culpado), que não vão a júri. Os 4 casos de injeção foram acertados.
+**Os jurados quase não divergem:** kappa de Fleiss 0,95 (incomunicável) e 0,97 (deliberação),
+concordância "quase perfeita" (Landis & Koch), nenhum placar 4×3 e acerto individual de 90% a
+94%. Com placar quase sempre unânime, a deliberação não muda nada. Isso confirma o diagnóstico
+de D1 (mesmo modelo, temperatura 0, vieses neutralizados) e é a base para a ablação da T3.
+
 **Cenários de modelo da arquitetura 3**
 
 | Cenário | Acerto | Kappa de Fleiss | Votos culpado/inocente | Latência/caso | Memória |
 |---|---|---|---|---|---|
-| A · Homogêneo | | | | | |
+| A · Homogêneo | 91% (31/34) | 0,95 | 102 / 115 | 206 s | não medida |
 | B · Heterogêneo | | | | | |
 | C · Misto | | | | | |
 

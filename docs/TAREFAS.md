@@ -56,9 +56,10 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
 
 ### T1 · Rodar a arquitetura 3 no cenário A — P3
 - [x] Subir MCP e jurados (`python mcp_server.py`, `CENARIO=A python subir_jurados.py`).
-- [ ] `CENARIO=A python avaliar.py --arq juri,juri_delib` (`juri` = incomunicável,
-  `juri_delib` = deliberação). Em andamento desde 10/12/2026 22h20; ~3,6 min por caso
-  (teste com c01: 7×0, ~22 mil tokens, sem falha de formato), ~4–5 h no total.
+- [x] `CENARIO=A python avaliar.py --arq juri,juri_delib` (`juri` = incomunicável,
+  `juri_delib` = deliberação). Concluída em 11/12/2026 ([resultados/20261210-221851](../resultados/20261210-221851/resumo.md)):
+  97% (29/30) nos dois modos, ~20 mil tokens e ~3,5 min por caso, kappa 0,95/0,97,
+  nenhum 4×3. Erros: c23 (racha tratado como culposo) e c32/c34 (deveriam sair do júri).
 - Decidido (10/12/2026): a T1 roda **sem** completar `docs/FICHAS_JURADOS.md` (nenhum código
   lê esse arquivo; os perfis em `perfis/` já estão completos). As fichas ficam na T9.
 - **Entregável:** pasta em `resultados/` e as linhas "3 · Júri" da tabela da seção 9 do README.
