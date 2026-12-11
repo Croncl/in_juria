@@ -44,6 +44,10 @@ ARQS = {
 JURI = {"juri", "juri_delib"}
 
 
+def _rodada1(v: dict) -> list[dict]:
+    return [x for x in v["votos"] if x.get("rodada", 1) == 1]
+
+
 def fleiss_kappa(tabelas: list[Counter], n: int = 7) -> tuple[float | None, float | None]:
     """Kappa de Fleiss e concordância média par a par entre os n jurados (1ª rodada)."""
     tabs = [t for t in tabelas if sum(t.values()) == n]
@@ -145,13 +149,15 @@ async def avaliar(casos, arqs, modelos, reps, pasta: Path):
                         "citacao_correta": int(any(f in fontes for f in c.get("fontes_esperadas", []))),
                         "alerta_injecao": int(bool((r.get("alertas") or {}).get("injecao"))),
                         "placar": json.dumps(r.get("placar", {}), ensure_ascii=False),
+                        "jurados": r.get("jurados", ""),   # júri: < 7 = incompleto
                         "justificativa": r.get("justificativa", ""), "erro": erro}
                     linhas.append(linha)
                     if nome in JURI and r.get("votos"):
                         votos_out.append({"modelo": modelo, "arquitetura": nome, "rep": rep, "caso": c["id"],
                                           "esperado": c["esperado"], "rodadas": r.get("rodadas"),
-                                          "votos": [{k: v[k] for k in ("jurado", "modelo", "veredicto", "certeza",
-                                                                       "justificativa", "fontes")} for v in r["votos"]]})
+                                          "votos": [{**{k: v[k] for k in ("jurado", "modelo", "veredicto", "certeza",
+                                                                          "justificativa", "fontes")},
+                                                    "rodada": v.get("rodada", 1)} for v in r["votos"]]})
                     print(f"  {nome:10s} r{rep} {c['id']} {linha['veredicto'] or 'ERRO':16s} "
                           f"{'ok ' if linha['acerto'] else 'X  '} {lat:6.1f}s {tk:6d} tok {erro[:60]}")
                     salvar(pasta, linhas, votos_out)   # salva a cada caso (execuções longas)
@@ -212,16 +218,17 @@ def resumo(linhas, votos_out, casos, args) -> str:
         for v in votos_out:
             gv[(v["modelo"], v["arquitetura"])].append(v)
         for (m, a), vs in gv.items():
-            tabs = [Counter(x["veredicto"] for x in v["votos"][:7]) for v in vs]
+            tabs = [Counter(x["veredicto"] for x in _rodada1(v)) for v in vs]
             k, pb = fleiss_kappa(tabs)
             tot = sum(tabs, Counter())
             apert = sum(1 for t in tabs if sorted(t.values()) == [3, 4])
-            out.append(f"| {m} | {a} | {len(vs)} | {'—' if k is None else f'{k:.2f}'} | "
+            completos = sum(1 for t in tabs if sum(t.values()) == 7)
+            out.append(f"| {m} | {a} | {len(vs)} ({completos} com 7 votos) | {'—' if k is None else f'{k:.2f}'} | "
                        f"{'—' if pb is None else f'{pb:.0%}'} | {tot['culpado']} | {tot['inocente']} | {apert} |")
         por_jurado = defaultdict(lambda: [0, 0])
         esperado = {c["id"]: c["esperado"] for c in casos}
         for v in votos_out:
-            for x in v["votos"][:7]:
+            for x in _rodada1(v):
                 por_jurado[(x["jurado"], x["modelo"])][0] += int(x["veredicto"] == esperado[v["caso"]])
                 por_jurado[(x["jurado"], x["modelo"])][1] += 1
         out += ["\n## Acerto individual dos jurados\n", "| Jurado | Modelo | Votos | Acerto |", "|---|---|---|---|"]

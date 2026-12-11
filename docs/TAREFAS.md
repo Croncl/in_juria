@@ -85,6 +85,12 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
   jurados Gemma tiveram 16/30 chamadas com 429 (cota por minuto do Gemini) e saíram da
   contagem; só 2 de 9 casos com os 7 votos. Aproveitável: no c19 a deliberação virou o voto e
   corrigiu o veredicto (83% → 92%). Refazer com os Gemma sem paralelismo (ou outro provedor).
+- [x] Correções para refazer o B (11/12): chamadas em série por provedor (Gemini, Groq), espera
+  longa em 429, jurado que falhou é consultado de novo, coluna `jurados` no CSV, tabela da 1ª
+  rodada sem votos da 2ª. Teste com os 3 jurados Gemma em paralelo: 6/6 votos, nenhum 429.
+- [ ] Refazer o B por API (12 casos, ~100 chamadas no ModelScope).
+- Opção para o grupo: 3ª família no B com `groq:openai/gpt-oss-20b`, e cenário C com
+  `groq:openai/gpt-oss-120b` como modelo "grande" (testados com 1 jurado; sem custo no ModelScope).
 - **Entregável:** tabela "Cenários de modelo da arquitetura 3" da seção 9.
 - **Pronto quando:** acerto, kappa, votos culpado/inocente, latência e memória por cenário.
 
@@ -178,6 +184,8 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
 - [x] Triagem do juiz-presidente medida à parte (`avaliar_triagem.py`, 34 casos): 31/34 →
   **34/34** com o motivo antes da decisão e 3 critérios de competência. Ressalva: critérios
   derivados dos mesmos casos, e o c29 voltou a errar na rodada do cenário B (não determinística).
+- [x] Provedores alternativos (11/12): Groq serve gpt-oss-20b e gpt-oss-120b (8 mil tokens/min
+  por modelo); Mistral recusa com 402 (chave sem plano); Gemma grátis no OpenRouter dá 429.
 - Descartados: GLM-4.7-Flash (429 constante no ModelScope); FreeAI `auto/...` só para demo
   (o roteador troca de modelo sozinho).
 

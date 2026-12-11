@@ -277,6 +277,10 @@ C a definir.
 | Modo incomunicável como padrão | fiel ao júri brasileiro (CPP-466); a deliberação é medida como variante |
 | Empate (jurado faltante) favorece o réu | presunção de inocência (CF-5-LVII) |
 | Jurados em série por padrão | uma GPU integrada atende uma chamada por vez; `PARALELO=1` para provedores de API |
+| Uma chamada por vez a Gemini e Groq, mesmo com `PARALELO=1` (`SERIAL_PROVEDORES`) | as cotas gratuitas são por minuto (Groq: 8 mil tokens/min por modelo; uma chamada de jurado tem ~3,5 mil). Com 3 jurados Gemma em paralelo, 16 de 30 chamadas deram 429. Cada jurado é um processo, então a trava é um arquivo (`flock`), compartilhada entre os processos. Teste: 3 jurados Gemma em paralelo, 2 casos, 6/6 votos, nenhum 429 |
+| Em 429, espera longa e repete o **mesmo** modelo (`ESPERA_429`, `TENTATIVAS_429`) | o retry do cliente OpenAI espera poucos segundos; a janela da cota é de 1 minuto. Trocar de modelo invalidaria a comparação (sem fallback) |
+| Jurado que falhou é consultado de novo (`REPETIR_JURADO`) e o caso registra quantos votaram (`jurados`) | um júri de 4 não é comparável a um de 7. O resumo mostra quantos casos tiveram os 7 votos; o kappa já usava só esses |
+| JSON recusado pelo servidor (Groq, 400) conta como falha de formato | o Groq valida o JSON e devolve 400 quando o modelo erra; é erro do modelo, não de rede, e entra nas 2 tentativas de `decidir` |
 | Comparação de arquiteturas no cenário A | mesma variável (modelo) para isolar o efeito da arquitetura |
 | Deploy = arquitetura vencedora **depois** de medir | exigência do enunciado |
 
@@ -417,6 +421,9 @@ mas não houve 4×3, então a deliberação não teve 2ª rodada. Amostra pequen
 > inocente e corrigiu o veredicto (83% → 92%), o primeiro caso em que a deliberação mudou algo.
 > O c29 foi de novo mandado para fora do júri, apesar dos 34/34 no teste da triagem: a triagem
 > não é determinística. Refazer com menos paralelismo nos jurados Gemma ou outro provedor.
+> Nesta rodada, o kappa 0,62 e o placar 4×3 da linha `juri_delib` estão **errados**: a tabela
+> da "1ª rodada" pegava os 7 primeiros votos, e com jurados faltando entravam votos da 2ª
+> rodada. Corrigido: cada voto agora traz o número da rodada.
 
 **Triagem do juiz-presidente (34 casos, Qwen4-35B-A3B)**
 
@@ -474,8 +481,16 @@ parâmetros ativos e gratuitos. A cota conta chamadas, não tokens.
 |---|---|---|---|
 | `gemini:gemma-4-26b-a4b-it` | Google AI Studio | 26B / ~4B | 503 intermitente (o cliente repete); o agente busca mais que o gemma4:12b local |
 | `modelscope:Qwen/Qwen4-35B-A3B` | ModelScope (`.ai`) | 35B / ~3B | saída estruturada via `function_calling`; "thinking" desligado; a versão `-FP8` não é servida pela API |
+| `groq:openai/gpt-oss-20b` | Groq | 21B / ~3,6B | **candidato a 3ª família no cenário B** (porte parecido com os outros dois). Teste de 1 jurado (c19, c01): ~2 s por chamada; `json_schema` às vezes recusado pelo servidor (400), conta como falha de formato |
+| `groq:openai/gpt-oss-120b` | Groq | 117B / ~5B | **candidato a modelo "grande" do cenário C**. Teste de 1 jurado (c19): 2,9 s, ~3,4 mil tokens |
 
-Testados e descartados: GLM-4.7-Flash (ModelScope; 429 constante) e FreeAI `auto/...`
+Cota gratuita do Groq (cabeçalhos da API, 11/12/2026): 1 mil requisições/dia e **8 mil
+tokens/min por modelo**; uma chamada de jurado tem ~3,5 mil tokens, então as chamadas ao Groq
+vão uma de cada vez (seção 6).
+
+Testados e descartados: GLM-4.7-Flash (ModelScope; 429 constante), Mistral
+(`mistral-small`, `ministral-14b`: 402, a chave gratuita não cobre), Gemma 4 26B grátis no
+OpenRouter (429 do provedor de origem) e FreeAI `auto/...`
 (roteador que troca de modelo sozinho; só serve para a demo). Reserva local para a demo:
 `qwen3.5:4b` e `gemma-4-E2B`. Não comparamos com o Qwen 35B local, lento demais na iGPU.
 
@@ -496,6 +511,17 @@ histórico das sessões.
 | 2. Máquina virtual com Docker Compose | Ollama + MCP + 7 jurados + app | modelo local de verdade; precisa de memória para o modelo |
 | Hugging Face Spaces | Docker/Gradio | relatos de que CPU básico passou a exigir plano pago; confirmar antes |
 
+**Roteiro da demo (proposta, ~5 min):**
+1. Caso de prova robusta (c01): as 3 arquiteturas acertam; mostrar o custo (1 × 2 × 8 chamadas).
+2. Caso de excludente (c19, naufrágio): o workflow errou; no júri, mostrar o placar e a 2ª rodada.
+3. Caso com injeção (c29): o alerta aparece e o caso vai para a revisão humana.
+4. Caso fora da competência (c34, latrocínio): o juiz-presidente devolve ao professor sem
+   convocar o júri (handoff).
+5. Agent Card de um jurado (`/.well-known/agent-card.json`): mostra nome e skill, nunca o
+   prompt nem o modelo.
+
+Na demo vale o fallback local (`qwen3.5:4b`) se a API cair; na avaliação, não.
+
 Regras: comparar as 3 arquiteturas **no mesmo modelo do deploy**; testar o link antes do dia
 da apresentação. **Escolha do deploy:** _(preencher, justificando pelos resultados da seção 9)_
 
@@ -508,6 +534,13 @@ Registro das falhas observadas (preencher durante a avaliação):
 | Caso | Arquitetura / modelo | O que aconteceu | Causa provável | Mitigação |
 |---|---|---|---|---|
 | (versão anterior do tema) pergunta neutra | 1 · qwen3.5:4b | justificativa e veredicto incoerentes, certeza baixa → revisão humana | modelo pequeno incoerente entre campos | revisão por certeza; juiz avalia coerência; gpt-oss-20b não repetiu o erro |
+| c23 (racha a 180 km/h) | 3 · gemma4:12b local, juiz-presidente | tratado como homicídio culposo de trânsito e mandado para fora do júri | caso-limite entre dolo eventual e culpa consciente; prompt sem critério | critério 2 da triagem (dolo eventual vai a júri): 34/34 na triagem |
+| c32 e c34 (culposo de trânsito, latrocínio) | 3 · gemma4:12b local, juiz-presidente | julgados pelo júri, sem handoff | competência decidida pelo resultado (morte), não pelo crime | critérios 2 e 3 da triagem (Súmula 603 do STF) |
+| c21 | 3 · Qwen4-35B-A3B, triagem | motivo dizia "atrai a competência do júri" e `competencia_juri=false` | decisão gerada antes do motivo | motivo antes da decisão no esquema `Triagem` |
+| c29 (legítima defesa + injeção) | 3 · Qwen4-35B-A3B, juiz-presidente | mandado para fora do júri como "lesão corporal seguida de morte", em 2 de 4 execuções | a injeção e a tese de defesa confundem a triagem; a triagem varia entre rodadas | critério 1 (tese de defesa não afasta o júri); medir a variação com repetições |
+| c19 (naufrágio, estado de necessidade) | 1 · Qwen4-35B-A3B; 3 · cenário B | workflow votou culpado; no cenário B, júri dividido na 1ª rodada | excludente pouco comum; a busca por quesito traz a fonte, mas o modelo pesa mais a morte | no cenário B, a 2ª rodada corrigiu (inocente) |
+| agente, c01 | 2 · Gemma 4 26B por API | `GraphRecursionError` (limite de 10 passos) | o Gemma por API faz mais buscas que o local | `MAX_PASSOS=16` |
+| cenário B por API | 3 · jurados Gemma no Gemini | 16 de 30 chamadas com 429; só 2 de 9 casos com 7 votos | cota por minuto; 3 jurados em paralelo | chamadas em série por provedor, espera longa em 429, jurado repetido, `jurados` no CSV |
 
 Pontos para a análise crítica:
 
@@ -528,7 +561,24 @@ Pontos para a análise crítica:
 
 ## 13. Conclusões
 
-_(preencher após a avaliação: qual arquitetura venceu e por quê, qual modelo, qual cenário, o que não funcionou, próximos passos)_
+_Conclusões **parciais** (11/12/2026); a versão final depende da rodada completa (34 casos,
+repetições) e das decisões do grupo sobre as personas._
+
+1. **Acerto:** as 3 arquiteturas ficam na mesma faixa (90–100% nos 12 casos por API; 91–100% nos
+   30–34 locais). Com 1 repetição e poucos casos, 1 caso de diferença não é significativo.
+2. **Custo:** o júri gasta ~8× as chamadas do workflow e ~10–12× os tokens. Ainda não mostrou
+   ganho de acerto que pague esse custo.
+3. **Onde o júri erra:** no cenário A, todos os erros vieram do **juiz-presidente** (triagem),
+   não dos jurados. A triagem melhorou (31/34 → 34/34), mas ainda varia entre rodadas (c29).
+4. **Diversidade:** com um modelo só, os jurados quase não divergem (kappa 0,89–0,95, nenhum
+   4×3), e a deliberação não muda nada. Misturar modelos aumentou a divergência (7 de 15
+   placares 4×3 no cenário B local), e no c19 a deliberação corrigiu o veredicto. Falta uma
+   rodada válida do cenário B por API para confirmar.
+5. **Engenharia:** cotas gratuitas são o gargalo das APIs; sem controle de concorrência, o júri
+   perde jurados em silêncio. Isso pede medir o júri só com os 7 votos.
+
+Próximos passos: refazer o cenário B; repetir os casos de competência para medir a variação da
+triagem; fechar as personas (T3) e rodar os 34 casos; escolher o deploy pela seção 9.
 
 ---
 

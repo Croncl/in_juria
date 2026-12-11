@@ -1,12 +1,19 @@
 """ÚNICO ponto que conhece o provedor do modelo. Trocar de provedor = mudar LLM_MODEL
 (ou modelo_padrao em config/juri.yaml)."""
+import asyncio
 import os
+import tempfile
+from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
 from langchain.embeddings import init_embeddings
+try:
+    import fcntl
+except ImportError:      # Windows
+    fcntl = None
 
 CONFIG_PATH = Path(__file__).parent / "config" / "juri.yaml"
 load_dotenv(Path(__file__).parent / ".env")   # chaves das APIs; .env fica fora do git
@@ -75,6 +82,49 @@ def estruturado(modelo, esquema, nome: str | None = None):
     """Saída estruturada com o método que o provedor aceita (json_schema por padrão)."""
     metodo = APIS.get((nome or LLM).partition(":")[0], {}).get("estruturado", "json_schema")
     return modelo.with_structured_output(esquema, method=metodo, include_raw=True)
+
+
+# ---------------------------------------------------------------- cota das APIs gratuitas
+# Cenário B (11/12/2026): 3 jurados Gemma em paralelo no Gemini -> 16 de 30 chamadas com 429
+# (cota por minuto), e o jurado que falha sai da contagem. Duas defesas:
+#  1. SERIAL_PROVEDORES: uma chamada por vez a esses provedores, ENTRE processos (cada jurado
+#     é um processo), com uma trava de arquivo. Padrão: gemini e groq (cota gratuita do Groq:
+#     8 mil tokens/min por modelo; uma chamada de jurado tem ~3,5 mil).
+#  2. Em 429, espera ESPERA_429 s (crescente) e tenta de novo o MESMO modelo. O retry do
+#     cliente OpenAI espera poucos segundos; a janela de cota do Gemini é de 1 minuto.
+SERIAL = {p.strip() for p in os.getenv("SERIAL_PROVEDORES", "gemini,groq").split(",") if p.strip()}
+ESPERA_429 = float(os.getenv("ESPERA_429", "30"))
+TENTATIVAS_429 = int(os.getenv("TENTATIVAS_429", "4"))
+
+
+def _cota(ex: Exception) -> bool:
+    return getattr(ex, "status_code", None) == 429 or "RateLimit" in type(ex).__name__
+
+
+@asynccontextmanager
+async def _vez(nome: str | None):
+    provedor = (nome or LLM).partition(":")[0]
+    if provedor not in SERIAL or fcntl is None:   # fcntl não existe no Windows: sem trava
+        yield
+        return
+    with open(Path(tempfile.gettempdir()) / f"injuria-{provedor}.lock", "w") as f:
+        await asyncio.to_thread(fcntl.flock, f, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
+
+
+async def invocar(modelo, msgs, nome: str | None = None):
+    """ainvoke com trava por provedor e espera longa em 429 (o modelo nunca é trocado)."""
+    for i in range(TENTATIVAS_429 + 1):
+        try:
+            async with _vez(nome):
+                return await modelo.ainvoke(msgs)
+        except Exception as ex:
+            if not _cota(ex) or i == TENTATIVAS_429:
+                raise
+        await asyncio.sleep(ESPERA_429 * (i + 1))   # fora da trava: outros jurados seguem
 
 
 def get_judge():

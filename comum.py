@@ -2,7 +2,7 @@
 import os
 import re
 from fastmcp import Client
-from llm import config, estruturado, get_model
+from llm import config, estruturado, get_model, invocar
 from obs import etapa
 from schema import Voto
 
@@ -95,6 +95,9 @@ def mensagens(caso: str, evid: str, perfil: str = "", extra: str = ""):
     return [{"role": "system", "content": sistema}, {"role": "user", "content": user}]
 
 
+_JSON_RECUSADO = re.compile(r"Failed to generate JSON|did not call a tool")
+
+
 def _tokens(msg) -> int:
     return (getattr(msg, "usage_metadata", None) or {}).get("total_tokens", 0)
 
@@ -107,7 +110,15 @@ async def decidir(msgs, tentativas: int = 2, modelo: str | None = None,
     tokens = falhas = 0
     for _ in range(tentativas):
         with etapa("llm.decidir", modelo=modelo or "padrao") as info:
-            r = await model.ainvoke(msgs)
+            try:
+                r = await invocar(model, msgs, modelo)
+            except Exception as ex:
+                # Groq valida o JSON no servidor e devolve 400 quando o modelo erra o formato:
+                # é falha de formato, não de rede; conta como tentativa.
+                if not _JSON_RECUSADO.search(str(ex)):
+                    raise
+                falhas += 1; info["falha_formato"] = True
+                continue
             tokens += _tokens(r["raw"]); info["tokens"] = _tokens(r["raw"])
         if r["parsed"] is not None:
             return r["parsed"], tokens, falhas

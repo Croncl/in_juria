@@ -16,7 +16,7 @@ from collections import Counter
 from uuid import uuid4
 import requests
 from comum import precisa_humano, sanitizar, suspeita_injecao, tem_dado_pessoal
-from llm import estruturado, get_model
+from llm import estruturado, get_model, invocar
 from obs import etapa
 from schema import Triagem
 
@@ -25,6 +25,9 @@ TOKEN = os.getenv("JURI_TOKEN", "troque-este-token")
 MODO = os.getenv("MULTI_MODO", "incomunicavel")
 PARALELO = os.getenv("PARALELO", "0") == "1"   # em série poupa a GPU local
 CONSENSO = 5 / 7                               # 4x3 conta como júri dividido
+# Jurado que falhou (ex.: 429 da API) é consultado de novo, um por vez, antes de ficar fora da
+# contagem. Um júri de 4 não é comparável a um de 7 (cenário B de 11/12/2026: 2 de 9 casos com 7).
+REPETIR_JURADO = int(os.getenv("REPETIR_JURADO", "1"))
 
 
 def card(url: str) -> dict:
@@ -44,15 +47,20 @@ def perguntar(c: dict, texto: str) -> dict:
     return r["result"]["message"]["parts"][0]["data"]
 
 
-async def rodada(cards: list[dict], texto: str) -> tuple[list[dict], list[str]]:
-    """Consulta os jurados; a falha de um jurado é registrada e ele fica fora da contagem."""
+async def rodada(cards: list[dict], texto: str, n: int = 1) -> tuple[list[dict], list[str]]:
+    """Consulta os jurados (n = nº da rodada, gravado em cada voto). Quem falha é consultado de
+    novo em série (REPETIR_JURADO vezes); se ainda falhar, é registrado e fica fora da contagem."""
     async def um(c):
         try:
             with etapa("multi.jurado", jurado=c["name"]):
-                return await asyncio.to_thread(perguntar, c, texto)
+                return {**await asyncio.to_thread(perguntar, c, texto), "rodada": n}
         except Exception as ex:
             return {"erro": f"{c['name']}: {type(ex).__name__}"}
     res = await asyncio.gather(*(um(c) for c in cards)) if PARALELO else [await um(c) for c in cards]
+    for _ in range(REPETIR_JURADO):
+        for i, c in enumerate(cards):
+            if "erro" in res[i]:
+                res[i] = await um(c)
     return [r for r in res if "erro" not in r], [r["erro"] for r in res if "erro" in r]
 
 
@@ -75,7 +83,7 @@ async def juiz_presidente(caso: str) -> tuple[Triagem | None, int]:
             {"role": "user", "content": f"<caso>{caso}</caso>"}]
     model = estruturado(get_model(), Triagem)
     with etapa("multi.juiz_presidente") as info:
-        r = await model.ainvoke(msgs)
+        r = await invocar(model, msgs)
     tokens = (getattr(r["raw"], "usage_metadata", None) or {}).get("total_tokens", 0)
     info["tokens"] = tokens
     return r["parsed"], tokens
@@ -128,7 +136,7 @@ async def rodar(caso: str, urls=URLS, modo: str | None = None, previo: dict | No
         pedido2 = json.dumps({"caso": caso, "quesitos": quesitos, "outros_votos": [
             {"veredicto": v["veredicto"], "justificativa": v["justificativa"]} for v in votos]},
             ensure_ascii=False)
-        votos2, falhas2 = await rodada(cards, pedido2)
+        votos2, falhas2 = await rodada(cards, pedido2, n=2)
         falhas += falhas2
         if votos2:
             finais = votos2
@@ -141,6 +149,7 @@ async def rodar(caso: str, urls=URLS, modo: str | None = None, previo: dict | No
     return {**base, "veredicto": venc, "justificativa": max(lado, key=lambda v: v["certeza"])["justificativa"],
             "certeza": round(certeza), "fontes": fontes, "placar": pl, "consenso": round(frac, 2),
             "crime": crime, "quesitos": quesitos,
+            "jurados": len(finais),          # < 7: júri incompleto (jurado falhou)
             "votos": votos, "rodadas": rodadas, "falhas_jurados": falhas,
             "tokens": tokens_jp + int(sum(v["tokens"] for v in votos)),
             "falhas_formato": int(sum(v.get("falhas_formato", 0) for v in votos)),
