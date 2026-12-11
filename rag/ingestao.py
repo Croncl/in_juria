@@ -44,6 +44,26 @@ def todos_chunks() -> list[Document]:
     return [d for arq in sorted(DOCS.glob("*.md")) for d in chunks(arq)]
 
 
+VIVENCIAS = Path(__file__).resolve().parent.parent / "perfis" / "vivencias"
+COLECAO_VIV = "vivencias"
+
+
+def vivencias() -> list[Document]:
+    """Uma vivência por documento ("### vNN" em perfis/vivencias/jurado_N.md). Só o texto da
+    lembrança é indexado e devolvido ao jurado; temas, puxa_para e inspirada_em ficam nos
+    metadados (são para o grupo e para análise, não para o prompt)."""
+    out = []
+    for arq in sorted(VIVENCIAS.glob("jurado_*.md")):
+        for bloco in re.split(r"^### ", arq.read_text(encoding="utf-8"), flags=re.M)[1:]:
+            vid, _, resto = bloco.partition("\n")
+            meta = dict(re.findall(r"^- (temas|puxa_para|inspirada_em): (.*)$", resto, flags=re.M))
+            texto = "\n".join(l for l in resto.strip().splitlines() if not l.startswith("- ")).strip()
+            out.append(Document(page_content=texto, metadata={
+                "jurado": arq.stem, "id": vid.strip(), "temas": meta.get("temas", ""),
+                "puxa_para": meta.get("puxa_para", "")}))
+    return out
+
+
 def construir():
     shutil.rmtree(INDICE, ignore_errors=True)
     docs = todos_chunks()
@@ -52,6 +72,13 @@ def construir():
                           ids=[f"{d.metadata['id']}#{d.metadata['parte']}" for d in docs],
                           collection_metadata={"embedding": EMB})
     print(f"{len(docs)} chunks indexados em {INDICE} com {EMB}")
+    viv = vivencias()
+    if viv:
+        Chroma.from_documents(viv, get_embeddings(), collection_name=COLECAO_VIV,
+                              persist_directory=str(INDICE),
+                              ids=[f"{d.metadata['jurado']}#{d.metadata['id']}" for d in viv],
+                              collection_metadata={"embedding": EMB})
+        print(f"{len(viv)} vivências indexadas na coleção {COLECAO_VIV}")
 
 
 if __name__ == "__main__":
