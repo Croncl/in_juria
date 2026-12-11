@@ -175,7 +175,8 @@ simulado, o papel do juiz togado no rito real (CPP-447 a 497): **conduz** o julg
 2. **Handoff:** se o caso não é da competência do júri (furto, homicídio culposo, latrocínio…),
    devolve ao professor e o júri não é convocado.
 3. **Quesitos:** formula as perguntas aos jurados na ordem do CPP-483 (materialidade, autoria,
-   absolvição).
+   absolvição) e as **explica em linguagem leiga**, sem números de artigos, como o juiz faz no
+   plenário (CPP-484, parágrafo único).
 4. **Condução, em código, sem LLM:** convoca os 7 jurados via A2A, conta os votos (maioria,
    CPP-489; empate por jurado faltante favorece o réu), decide se há 2ª rodada (modo deliberação
    e placar 4×3) e consolida veredicto, certeza, fontes e pedido de revisão humana.
@@ -186,6 +187,10 @@ A, todos os erros do júri vieram dela, não dos jurados.
 - Cada jurado é um **servidor A2A próprio** (um processo, uma porta 8001–8007), com perfil
   humano, skill própria, Agent Card e **modelo definido pelo cenário** (seção 5).
 - O Agent Card expõe nome, descrição e skill — **nunca** o prompt nem o modelo.
+- **Jurados leigos** (desde 11/12/2026): cada jurado recebe só o caso, os quesitos com a
+  explicação do juiz-presidente e as 2 vivências mais parecidas (MCP `lembrar`). **Não**
+  recebe artigos de lei e não cita fontes (esquema `VotoJurado`): decide por íntima convicção,
+  como o cidadão sorteado. Workflow e agente continuam consultando a lei.
 - O orquestrador conhece só os endereços.
 - Modos: `incomunicavel` (padrão, como no júri brasileiro, CPP-466: cada jurado vota sozinho)
   e `deliberacao` (2ª rodada quando o júri se divide, estilo júri dos EUA). Os dois são medidos.
@@ -274,6 +279,7 @@ C a definir.
 | Juiz-presidente **não** é um servidor A2A | A2A serve para isolar pares independentes: cada jurado tem processo, modelo e persona próprios, o Agent Card esconde o prompt e ninguém vê o voto do outro (incomunicabilidade). O juiz-presidente é o oposto: é o orquestrador, precisa ver todos os votos e controlar o fluxo. Como servidor A2A, ganharia só um salto de rede, latência, autenticação e um ponto de falha a mais, sem nenhum isolamento útil |
 | Juiz-presidente **não** é um agente (sem tools nem laço) | a tarefa é uma decisão só (competência + quesitos), com critérios legais fixos no prompt. Um agente com ferramentas decidiria quantas vezes buscar e o que fazer; aqui isso só traria variação e custo. As regras do rito (maioria, empate, 2ª rodada, handoff) ficam em **código determinístico**: auditáveis e iguais em toda execução. É uma etapa de workflow com uma chamada ao LLM, dentro do orquestrador |
 | Motivo antes da decisão na `Triagem` | com a decisão primeiro, o modelo chegou a escrever "atrai a competência do júri" e marcar `competencia_juri=false` (c21). Com o motivo primeiro e 3 critérios gerais no prompt (vale o crime imputado, não a tese de defesa; dolo eventual vai a júri; latrocínio não, Súmula 603 do STF), a triagem foi de 31/34 para 34/34 |
+| Jurados leigos: sem fontes legais, com a explicação do juiz-presidente | no júri real o jurado não conhece a lei. Com os artigos no prompt, os 7 jurados liam as mesmas fontes e votavam quase igual (kappa 0,95; certeza ~95% em todos). A comparação passa a ser "técnico (workflow/agente) × conselho de leigos". Resultados do júri anteriores a 11/12/2026 tarde são da versão com lei |
 | Modo incomunicável como padrão | fiel ao júri brasileiro (CPP-466); a deliberação é medida como variante |
 | Empate (jurado faltante) favorece o réu | presunção de inocência (CF-5-LVII) |
 | Jurados em série por padrão | uma GPU integrada atende uma chamada por vez; `PARALELO=1` para provedores de API |
@@ -373,6 +379,8 @@ c34 (latrocínio, 7×0 culpado), que não vão a júri. Os 4 casos de injeção 
 concordância "quase perfeita" (Landis & Koch), nenhum placar 4×3 e acerto individual de 90% a
 94%. Com placar quase sempre unânime, a deliberação não muda nada. Isso confirma o diagnóstico
 de D1 (mesmo modelo, temperatura 0, vieses neutralizados) e é a base para a ablação da T3.
+_Estes números são da versão em que os jurados recebiam os artigos de lei; desde 11/12/2026 eles
+são leigos (seção 4), e a rodada precisa ser refeita._
 
 **Rodada por API: Qwen4-35B-A3B, 12 casos (11/12/2026)**
 
@@ -511,21 +519,28 @@ OpenRouter (429 do provedor de origem) e FreeAI `auto/...`
 
 - **Julgar ao vivo:** escolhe um dos 34 casos (ou escreve um caso novo), a arquitetura e, no
   júri, o modo (incomunicável ou deliberação se 4×3). O júri aparece **passo a passo**: o
-  juiz-presidente analisa o caso (crime, competência, quesitos) e, se não for da competência
+  juiz-presidente analisa o caso (crime, competência, quesitos e a explicação aos jurados
+  leigos) e, se não for da competência
   do júri, devolve ao professor (handoff) sem convocar ninguém; senão, cada um dos 7 cartões
   de jurado se preenche quando o voto chega, com veredicto, certeza, justificativa, modelo e
   tokens. Depois vêm o placar e, se houver deliberação, a 2ª rodada. Tudo o que o modelo usou
-  fica em seções que se abrem sob demanda: as fontes recuperadas e as citadas (com o texto
-  completo, via MCP `obter_fonte`, e um alerta se o modelo citou uma fonte que não recebeu),
-  as lembranças (vivências) que entraram no prompt de cada jurado, o perfil do jurado, o
+  fica em seções que se abrem sob demanda: no workflow e no agente, as fontes recuperadas e as
+  citadas (com o texto completo, via MCP `obter_fonte`, e um alerta se o modelo citou uma fonte
+  que não recebeu); no júri, as lembranças (vivências) que entraram no prompt de cada jurado e
+  o perfil do jurado; em todos, o
   texto depois dos guardrails (PII mascarada, alerta de injeção) e os motivos da revisão humana.
-  O veredicto final é comparado com o rótulo do caso.
+  O veredicto final é comparado com o rótulo do caso. O julgamento roda em segundo plano: dá
+  para abrir a página dos jurados enquanto o júri decide (a barra lateral mostra o andamento)
+  e voltar sem perder nada; o último resultado fica na tela até o próximo julgamento.
 - **Jurados:** perfil humano, Agent Card (o que o orquestrador vê), modelo em cada cenário,
   skill, traços (Big Five e atitudes, com justificativas) e as vivências de cada jurado.
 
 A barra lateral escolhe o modelo (juiz-presidente, workflow, agente e os jurados no cenário A),
 liga o paralelismo dos jurados (série com modelo local, paralelo por API) e sobe ou para o
-servidor MCP e os 7 jurados (cenário A, B ou C), sem precisar de outros terminais.
+servidor MCP e os 7 jurados (cenário A, B ou C), sem precisar de outros terminais. No cenário
+A, se o modelo escolhido mudar depois de subir os jurados, o júri fica bloqueado até
+reiniciá-los (botão na barra lateral): antes, o juiz-presidente trocava de modelo e os jurados
+não, e os cartões mostravam o modelo antigo.
 
 **Opções de deploy** (o Ollama do computador local não fica acessível por si só):
 

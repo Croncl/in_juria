@@ -103,10 +103,10 @@ def _tokens(msg) -> int:
 
 
 async def decidir(msgs, tentativas: int = 2, modelo: str | None = None,
-                  geracao: dict | None = None) -> tuple[Voto, int, int]:
+                  geracao: dict | None = None, esquema=Voto) -> tuple[Voto, int, int]:
     """Chama o modelo com saída estruturada. Retorna (voto, tokens, falhas_de_formato).
     Uma falha de formato é devolvida ao modelo como observação na nova tentativa."""
-    model = estruturado(get_model(modelo, geracao), Voto, modelo)
+    model = estruturado(get_model(modelo, geracao), esquema, modelo)
     tokens = falhas = 0
     for _ in range(tentativas):
         with etapa("llm.decidir", modelo=modelo or "padrao") as info:

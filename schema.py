@@ -10,6 +10,14 @@ class Voto(BaseModel):
     fontes: list[str] = Field(description="identificadores das fontes usadas, ex.: CP-121, CPP-483")
 
 
+class VotoJurado(BaseModel):
+    """Voto de um jurado LEIGO (arquitetura 3): decide pelos fatos, pela explicação do
+    juiz-presidente e pela própria consciência (íntima convicção), sem artigos de lei."""
+    justificativa: str = Field(description="no máximo três frases, em linguagem simples, apoiadas nos fatos do caso")
+    veredicto: Literal["culpado", "inocente"]
+    certeza: int = Field(ge=0, le=100, description="percentual de certeza no veredicto (0 a 100); a dúvida é 100 - certeza")
+
+
 class Triagem(BaseModel):
     """Análise do juiz-presidente (supervisor) antes de convocar o júri."""
     crime: str = Field(description="crime imputado, ex.: homicídio qualificado tentado")
@@ -18,6 +26,11 @@ class Triagem(BaseModel):
     motivo: str = Field(description="uma frase: por que o caso é ou não da competência do júri")
     competencia_juri: bool = Field(description="true se for crime DOLOSO contra a vida (CF-5-XXXVIII)")
     quesitos: list[str] = Field(description="perguntas aos jurados na ordem do CPP-483: materialidade, autoria, absolvição")
+    # Os jurados são leigos e não recebem a lei: como no plenário (CPP-484, parágrafo único),
+    # o juiz-presidente explica o que cada quesito significa.
+    explicacao: str = Field(description="explicação dos quesitos para jurados leigos, em linguagem simples e sem "
+                                        "números de artigos: o que cada pergunta quer saber, o que significam as "
+                                        "teses de defesa do caso e que, na dúvida, o réu é absolvido")
 
 
 class Avaliacao(BaseModel):

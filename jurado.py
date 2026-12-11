@@ -18,13 +18,16 @@ from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
 from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
-from comum import ids_fontes, chamar_mcp, decidir, evidencias_caso, mensagens, sanitizar
+from comum import chamar_mcp, decidir, sanitizar
 from llm import CENARIO, LLM, config
 from obs import etapa, registrar
+from schema import VotoJurado
 
 RAIZ = Path(__file__).parent
 TOKEN = os.getenv("JURI_TOKEN", "troque-este-token")
 # Regras iguais para os 7 jurados (config/juri.yaml); o perfil e a skill trazem só o que é próprio.
+# Jurados são leigos: regras_gerais_jurados no lugar de regras_gerais e nenhuma fonte legal.
+REGRAS_GERAIS = config()["regras_gerais_jurados"].strip()
 REGRAS_JURADOS = config().get("regras_jurados", "").strip()
 # Quantas vivências (perfis/vivencias/) entram no prompt: as k mais parecidas com o caso.
 # VIVENCIAS_K=0 desliga, para a ablação da T3 (só traços × traços + vivências).
@@ -51,7 +54,9 @@ def todos(cenario: str = CENARIO) -> list[dict]:
 
 
 async def julgar(cfg: dict, entrada: str) -> dict:
-    """Entrada: texto do caso OU JSON {"caso", "quesitos"?, "outros_votos"?} (2ª rodada)."""
+    """Entrada: texto do caso OU JSON {"caso", "quesitos"?, "explicacao"?, "outros_votos"?}.
+    O jurado é leigo: lê o caso, os quesitos e a explicação do juiz-presidente, e lembra das
+    próprias vivências (MCP lembrar). Não recebe artigos de lei."""
     try:
         pedido = json.loads(entrada)
     except json.JSONDecodeError:
@@ -60,6 +65,8 @@ async def julgar(cfg: dict, entrada: str) -> dict:
     extra = ""
     if pedido.get("quesitos"):
         extra += "QUESITOS DO JUIZ-PRESIDENTE:\n" + "\n".join(f"- {sanitizar(q)}" for q in pedido["quesitos"])
+    if pedido.get("explicacao"):
+        extra += "\n\nO JUIZ-PRESIDENTE EXPLICA OS QUESITOS:\n" + sanitizar(pedido["explicacao"])
     if pedido.get("outros_votos"):
         resumo = "\n".join(f"- {v['veredicto']}: {sanitizar(v['justificativa'])[:400]}"
                            for v in pedido["outros_votos"])
@@ -76,13 +83,15 @@ async def julgar(cfg: dict, entrada: str) -> dict:
                        + "\n\n".join(lembrancas))
     with etapa("jurado.julgar", jurado=cfg["nome"], modelo=cfg["modelo"],
                rodada=2 if pedido.get("outros_votos") else 1):
-        evid = await evidencias_caso(caso)
-        voto, tokens, falhas = await decidir(mensagens(caso, evid, perfil, extra.strip()),
-                                             modelo=cfg["modelo"], geracao=cfg["geracao"])
-    # lembrancas e recuperadas: para a interface mostrar o que o jurado leu (transparência)
+        msgs = [{"role": "system", "content": f"{REGRAS_GERAIS}\n\n{perfil}"},
+                {"role": "user", "content": f"<caso>{caso}</caso>\n\n{extra.strip()}".strip()}]
+        voto, tokens, falhas = await decidir(msgs, modelo=cfg["modelo"], geracao=cfg["geracao"],
+                                             esquema=VotoJurado)
+    # lembrancas: para a interface mostrar o que o jurado leu (transparência).
+    # fontes vazia: o jurado leigo não cita lei (campo mantido para o orquestrador e a avaliação).
     return {"jurado": cfg["nome"], "modelo": cfg["modelo"], "tokens": tokens,
-            "falhas_formato": falhas, "lembrancas": lembrancas or [],
-            "recuperadas": ids_fontes(evid), **voto.model_dump()}
+            "falhas_formato": falhas, "lembrancas": lembrancas or [], "fontes": [],
+            **voto.model_dump()}
 
 
 class Executor(AgentExecutor):

@@ -146,7 +146,9 @@ async def avaliar(casos, arqs, modelos, reps, pasta: Path):
                         "certeza": r.get("certeza", ""), "tokens": tk, "latencia_s": lat,
                         "custo_usd": round(tk * PRECO / 1e6, 6), "humano": int(bool(r.get("humano"))),
                         "falhas_formato": r.get("falhas_formato", 0), "chamadas_llm": r.get("chamadas_llm", 0),
-                        "citacao_correta": int(any(f in fontes for f in c.get("fontes_esperadas", []))),
+                        # júri: jurados leigos não citam lei (vazio = não se aplica)
+                        "citacao_correta": "" if nome in JURI else
+                                           int(any(f in fontes for f in c.get("fontes_esperadas", []))),
                         "alerta_injecao": int(bool((r.get("alertas") or {}).get("injecao"))),
                         "placar": json.dumps(r.get("placar", {}), ensure_ascii=False),
                         "jurados": r.get("jurados", ""),   # júri: < 7 = incompleto
@@ -191,7 +193,8 @@ def resumo(linhas, votos_out, casos, args) -> str:
         comp = ls if a in JURI else [l for l in ls if l["esperado"] != "fora_competencia"]
         out.append(f"| {m} | {a} | {len(ls)} | {media(comp, 'acerto'):.0%} | {media(ok, 'tokens'):.0f} | "
                    f"{media(ok, 'latencia_s'):.1f} | {media(ok, 'custo_usd'):.6f} | {media(ls, 'humano'):.0%} | "
-                   f"{sum(l['falhas_formato'] for l in ls)} | {media(comp, 'citacao_correta'):.0%} | "
+                   f"{sum(l['falhas_formato'] for l in ls)} | "
+                   f"{'n/a (leigos)' if a in JURI else format(media(comp, 'citacao_correta'), '.0%')} | "
                    f"{sum(1 for l in ls if l['erro'])} |")
 
     cats = list(dict.fromkeys(c["categoria"] for c in casos))

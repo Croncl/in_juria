@@ -10,7 +10,9 @@ import re
 import socket
 import subprocess
 import sys
+import threading
 import time
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import streamlit as st
@@ -122,6 +124,11 @@ def parar_jurados():
     p = processos()
     for proc in p["jurados"]:
         proc.terminate()
+    for proc in p["jurados"]:
+        try:
+            proc.wait(10)          # libera as portas antes de um novo "subir"
+        except subprocess.TimeoutExpired:
+            proc.kill()
     p["jurados"], p["config"] = [], None
 
 
@@ -166,11 +173,20 @@ def barra_lateral() -> dict:
     portas = [f["porta"] for f in fichas().values()]
     no_ar = sum(porta_aberta(x) for x in portas)
     cfg = processos()["config"]
+    # cenário A: os jurados usam o modelo com que subiram; trocar o modelo na barra não os muda
+    divergente = bool(cfg and cfg["cenario"] == "A" and cfg["modelo"] != modelo)
     sb.markdown(f"{'🟢' if no_ar == 7 else '🟡' if no_ar else '🔴'} **Jurados A2A**: {no_ar}/7 no ar")
     if cfg:
         sb.caption(f"subidos aqui: cenário {cfg['cenario']}, modelo `{cfg['modelo']}`")
-        if cfg["cenario"] == "A" and cfg["modelo"] != modelo:
-            sb.warning("Os jurados usam outro modelo: pare e suba de novo para trocar.")
+        if divergente:
+            sb.error(f"Os jurados rodam com `{cfg['modelo']}`, não com o modelo escolhido. "
+                     "O júri fica bloqueado até reiniciá-los.")
+            if sb.button("🔄 Reiniciar jurados com este modelo", width="stretch"):
+                parar_jurados()
+                subir_jurados("A", modelo)
+                with sb.spinner("reiniciando os 7 jurados…"):
+                    esperar(portas)
+                st.rerun()
     elif no_ar:
         sb.caption("subidos fora desta interface (cenário e modelo desconhecidos)")
     cenario = sb.radio("Cenário dos jurados", ["A", "B", "C"], horizontal=True,
@@ -185,7 +201,10 @@ def barra_lateral() -> dict:
         parar_jurados()
         time.sleep(1)
         st.rerun()
-    return {"modelo": modelo, "mcp": mcp_ok, "jurados": no_ar, "cenario": (cfg or {}).get("cenario", cenario)}
+    with sb:
+        andamento_lateral()
+    return {"modelo": modelo, "mcp": mcp_ok, "jurados": no_ar, "divergente": divergente,
+            "cenario": (cfg or {}).get("cenario", cenario)}
 
 
 # ================================================================ peças visuais
@@ -208,10 +227,15 @@ async def texto_fontes(ids: list[str]) -> dict[str, str]:
     return out
 
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def textos_fontes(ids: tuple) -> dict[str, str]:
+    return asyncio.run(texto_fontes(list(ids)))
+
+
 def mostrar_fontes(citadas: list[str], recuperadas: list[str] | None = None):
     if not citadas:
         st.caption("Nenhuma fonte citada.")
-    textos = asyncio.run(texto_fontes(citadas)) if citadas else {}
+    textos = textos_fontes(tuple(citadas)) if citadas else {}
     for f in citadas:
         ok = recuperadas is None or f.upper() in recuperadas
         with st.expander(f"📖 {f}" + ("" if ok else " ⚠️ não estava entre as recuperadas")):
@@ -267,8 +291,16 @@ def painel_final(r: dict, esperado: str | None, segundos: float):
         st.success("Sem pedido de revisão humana.")
     st.markdown("**Justificativa**")
     st.write(r.get("justificativa", ""))
-    st.markdown("**Fontes citadas**")
-    mostrar_fontes(r.get("fontes", []), r.get("recuperadas"))
+    if "votos" in r:
+        if r.get("rodadas"):
+            st.caption("Júri: os jurados são leigos e não citam lei; a base legal está na explicação "
+                       "do juiz-presidente.")
+        else:
+            st.markdown("**Fonte do handoff**")
+            mostrar_fontes(r.get("fontes", []))
+    else:
+        st.markdown("**Fontes citadas**")
+        mostrar_fontes(r.get("fontes", []), r.get("recuperadas"))
 
 
 # ================================================================ júri ao vivo
@@ -313,6 +345,10 @@ class PalcoJuri:
             st.markdown(f"**Motivo:** {t['motivo']}")
             if t.get("quesitos"):
                 st.markdown("**Quesitos (CPP-483):**\n" + "\n".join(f"{i}. {q}" for i, q in enumerate(t["quesitos"], 1)))
+            if t.get("explicacao") and t["competencia_juri"]:
+                with st.expander("🗣️ Explicação aos jurados (CPP-484): o que os leigos recebem no lugar da lei",
+                                 expanded=True):
+                    st.write(t["explicacao"])
             st.caption(f"{d['tokens']} tokens")
         if t["competencia_juri"] is False:
             for v in self.vagas[1]:
@@ -321,7 +357,7 @@ class PalcoJuri:
                                 "Os jurados não são convocados.")
 
     def _convocado(self, d):
-        self.titulo[1].subheader("2 · Conselho de sentença (votos incomunicáveis)")
+        self.titulo[1].subheader("2 · Conselho de sentença (jurados leigos, votos incomunicáveis)")
 
     def _votando(self, d):
         nome, f = _por_porta(d["i"])
@@ -340,9 +376,6 @@ class PalcoJuri:
             st.markdown(selo(v["veredicto"]))
             certeza(v["certeza"])
             st.write(v["justificativa"])
-            with st.expander("Fontes"):
-                st.markdown("Citou: " + (", ".join(v.get("fontes", [])) or "—"))
-                st.caption("Recuperadas: " + (", ".join(v.get("recuperadas", [])) or "—"))
             with st.expander("Lembranças"):
                 for l in v.get("lembrancas", []) or ["(nenhuma)"]:
                     st.markdown(f"> {l}")
@@ -363,21 +396,89 @@ class PalcoJuri:
             self.placar[2] = st.empty()
 
 
-def julgar(arquitetura: str, caso: str, modo: str, cenario: str, modelo: str) -> tuple[dict, float]:
-    t0 = time.perf_counter()
-    if arquitetura == "juri":
-        palco = PalcoJuri(cenario, modelo)
-        r = asyncio.run(multiagente.rodar(caso, modo=modo, aviso=palco))
+# ================================================================ julgamento em segundo plano
+# Trocar de página no Streamlit interrompe a execução da página. Por isso o julgamento roda numa
+# thread própria e a página só ACOMPANHA: os eventos do júri ficam guardados e são redesenhados
+# a cada segundo. Dá para ir à página dos jurados e voltar sem perder o julgamento.
+@dataclass
+class Julgamento:
+    arq: str
+    modo: str
+    texto: str
+    nome: str                      # c22, ou "caso novo"
+    esperado: str | None
+    cenario: str
+    modelo: str
+    eventos: list = field(default_factory=list)
+    resultado: dict | None = None
+    erro: str = ""
+    t0: float = field(default_factory=time.perf_counter)
+    segundos: float = 0.0
+    fim: bool = False
+
+    def iniciar(self):
+        threading.Thread(target=self._rodar, daemon=True).start()
+
+    def _rodar(self):
+        try:
+            if self.arq == "juri":
+                self.resultado = asyncio.run(multiagente.rodar(
+                    self.texto, modo=self.modo, aviso=lambda e, d: self.eventos.append((e, d))))
+            else:
+                self.resultado = asyncio.run((workflow if self.arq == "workflow" else agente).rodar(self.texto))
+        except Exception as ex:
+            self.erro = f"{type(ex).__name__}: {ex}"
+        self.segundos = time.perf_counter() - self.t0
+        self.fim = True
+
+    def decorrido(self) -> float:
+        return self.segundos if self.fim else time.perf_counter() - self.t0
+
+
+ROTULO_ARQ = {"workflow": "Workflow: guardrails → busca → decisão → reflexão",
+              "agente": "Agente: decide sozinho quando e o que buscar", "juri": "Júri"}
+
+
+def mostrar_julgamento(j: Julgamento):
+    alertas(j.texto)
+    if j.arq == "juri":
+        palco = PalcoJuri(j.cenario, j.modelo)
+        for evento, dados in list(j.eventos):
+            palco(evento, dados)
     else:
-        rotulo = {"workflow": "Workflow: guardrails → busca → decisão → reflexão",
-                  "agente": "Agente: decide sozinho quando e o que buscar"}[arquitetura]
-        with st.status(rotulo, expanded=False) as s:
-            r = asyncio.run((workflow if arquitetura == "workflow" else agente).rodar(caso))
-            s.update(label=rotulo + " ✔", state="complete")
-        extra = [f"{r.get('buscas', 0)} buscas"] if arquitetura == "agente" else \
-                [f"{r.get('revisoes', 0)} revisão(ões) da reflexão"]
-        st.caption(" · ".join(extra))
-    return r, time.perf_counter() - t0
+        st.status(ROTULO_ARQ[j.arq] + (" ✔" if j.fim else " …"), expanded=False,
+                  state="complete" if j.resultado else "error" if j.erro else "running")
+        if j.resultado:
+            r = j.resultado
+            st.caption(f"{r.get('buscas', 0)} buscas" if j.arq == "agente"
+                       else f"{r.get('revisoes', 0)} revisão(ões) da reflexão")
+    if j.erro:
+        st.error(f"Erro ao julgar: {j.erro}")
+    elif j.resultado:
+        st.divider()
+        painel_final(j.resultado, j.esperado, j.segundos)
+    else:
+        st.caption(f"⏳ {j.decorrido():.0f} s · pode abrir a página dos jurados: o julgamento continua.")
+
+
+@st.fragment(run_every=1.5)
+def acompanhar():
+    j = st.session_state["julgamento"]
+    mostrar_julgamento(j)
+    if j.fim:
+        st.rerun()          # redesenha a página inteira uma vez, já sem atualização periódica
+
+
+@st.fragment(run_every=2)
+def andamento_lateral():
+    j = st.session_state.get("julgamento")
+    if not j:
+        return
+    if j.fim:
+        st.success(f"✅ {j.nome} julgado ({ROTULO_ARQ[j.arq].split(':')[0].lower()}): veja em *Julgar ao vivo*")
+    else:
+        votos = sum(1 for e, _ in j.eventos if e == "voto")
+        st.info(f"⏳ julgando {j.nome} · {j.decorrido():.0f} s" + (f" · {votos} voto(s)" if j.arq == "juri" else ""))
 
 
 # ================================================================ páginas
@@ -405,18 +506,29 @@ def pagina_julgar(amb: dict):
         faltando.append(f"os jurados ({amb['jurados']}/7 no ar)")
     if faltando:
         st.warning("Suba " + " e ".join(faltando) + " na barra lateral.")
-    if not st.button("⚖️ Julgar", type="primary", disabled=bool(faltando) or not texto.strip()):
+    bloqueado = arq == "juri" and amb["divergente"]
+    if bloqueado:
+        st.error("Os jurados estão com outro modelo: reinicie-os na barra lateral para julgar com o "
+                 "modelo escolhido.")
+    j = st.session_state.get("julgamento")
+    rodando = bool(j and not j.fim)
+    if st.button("⚖️ Julgar", type="primary",
+                 disabled=bool(faltando) or bloqueado or rodando or not texto.strip(),
+                 help="um julgamento por vez" if rodando else None):
+        j = Julgamento(arq, modo, texto, caso_ref["id"] if caso_ref else "caso novo",
+                       caso_ref["esperado"] if caso_ref else None, amb["cenario"], amb["modelo"])
+        st.session_state["julgamento"] = j
+        j.iniciar()
+        st.rerun()          # redesenha já com o botão bloqueado e o andamento na barra lateral
+    if not j:
         return
-
     st.divider()
-    alertas(texto)
-    try:
-        r, seg = julgar(arq, texto, modo, amb["cenario"], amb["modelo"])
-    except Exception as ex:
-        st.error(f"Erro ao julgar: {type(ex).__name__}: {ex}")
-        return
-    st.divider()
-    painel_final(r, caso_ref["esperado"] if caso_ref else None, seg)
+    st.markdown(f"**{j.nome}** · {ROTULO_ARQ[j.arq].split(':')[0]}"
+                + (f" ({j.modo})" if j.arq == "juri" else "") + f" · `{j.modelo}`")
+    if j.fim:
+        mostrar_julgamento(j)
+    else:
+        acompanhar()
 
 
 def _barras(valores: dict, justificativas: dict):
