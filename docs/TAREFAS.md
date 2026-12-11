@@ -1,6 +1,6 @@
 # Próximos passos e divisão de tarefas
 
-> Situação em 10/12/2026. Os papéis P1–P5 seguem a divisão da seção 16 do README.
+> Situação em 11/12/2026. Os papéis P1–P5 seguem a divisão da seção 16 do README.
 > Cada tarefa diz o que entregar, onde e quando está pronta. Marque `[x]` ao concluir e
 > abra um branch por tarefa (`feat/<nome-curto>`).
 
@@ -9,7 +9,9 @@
 | Pronto | Falta |
 |---|---|
 | RAG (CF, CPP, CP) + servidor MCP | interface (`app.py`) e deploy |
-| Arquiteturas 1 (workflow) e 2 (agente), medidas com gemma4:12b nos 34 casos | **rodar a arquitetura 3** (júri) |
+| Arquiteturas 1 (workflow) e 2 (agente), medidas com gemma4:12b nos 34 casos | cenários B e C do júri (T2), agora por API |
+| Arquitetura 3 (júri) medida no cenário A: 97%, kappa 0,95 (T1) | testar as personas novas (`feat/personas`) e a ablação (T3) |
+| Modelos por API: ModelScope, Gemini e outros (`feat/apis`) | validar agente e júri por API |
 | Júri A2A: juiz-presidente, handoff, modos incomunicável e deliberação | revisão humana (`revisao.py`) e histórico (`memoria.py`) |
 | Perfis e skills dos 7 jurados (merge do `feat/jurados`) | LLM-as-judge (`juiz.py`) |
 | 34 casos rotulados em `casos.json` | tabela de modelos (seção 10), falhas, conclusões, slides |
@@ -31,7 +33,8 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
      filtrada por jurado). A Wikipédia pode servir de fonte para **escrever** as vivências,
      não para consulta durante o julgamento (o jurado decide só pelo que está no caso).
 
-  **Decidido (10/12/2026): traços + vivências.** Falta revisar os valores propostos.
+  **Decidido (10/12/2026): traços + vivências.** Material incorporado em 11/12/2026 no branch
+  `feat/personas` (ver T3). Falta o grupo revisar dois pontos (ver T3).
 - [ ] **D2 · Formato dos casos.** Estruturar cada caso (réu fictício, vítima, fatos, provas,
   versões de acusação e defesa, tese, tipo penal, rótulo) e gerar a narrativa a partir disso?
   Incluir **pares contrafactuais** (mesmo caso mudando só um atributo do réu, ex.: antecedentes
@@ -67,15 +70,34 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
 - Esta é a **linha de base** antes de mexer nas personas (D1).
 
 ### T2 · Cenários B e C — P3 (depois de T1)
-- [ ] Repetir T1 com `CENARIO=B` e `CENARIO=C` (os modelos já estão no Ollama).
+- [ ] Repetir T1 com `CENARIO=B` e `CENARIO=C`.
+- 11/12/2026: a rodada local do cenário B foi **interrompida** após 15 casos: na iGPU cada caso
+  levou 4–8 min (34 casos × 2 modos ≈ 6–8 h). Decidido passar os testes para **API**.
+- Modelos escolhidos (simples, 2 famílias, ambos MoE de ~3–4 B ativos):
+  `gemini:gemma-4-26b-a4b-it` (Google AI Studio) e `modelscope:Qwen/Qwen4-35B-A3B`.
+  Proposta: A = 7× Gemma; B = mistura Gemma + Qwen; C a definir. Atualizar `modelos:` nos
+  perfis antes de rodar. Sem comparação com o Qwen 35B local (lento demais na iGPU).
+- Os cenários B/C precisam ser rodados também para o A por API, para a comparação ser justa
+  (a linha de base da T1 foi local, com gemma4:12b).
+- Sugestão: rodada curta (~12 casos variados) antes dos 34.
 - **Entregável:** tabela "Cenários de modelo da arquitetura 3" da seção 9.
 - **Pronto quando:** acerto, kappa, votos culpado/inocente, latência e memória por cenário.
 
 ### T3 · Enriquecer as personas — P3 + quem escreveu as fichas (depende de D1)
-- [ ] Definir os traços dos 7 jurados (campos novos no front-matter de `perfis/jurado_N.md`).
-- [ ] Tirar a contradição entre "viés declarado" e "o que não deve fazer": manter as regras
-  de imparcialidade comuns (não discriminar, não inventar prova), mas deixar o viés atuar.
-- [ ] Se D1 incluir vivências: escrever 10–15 por jurado em `perfis/vivencias/jurado_N.md`.
+- [x] Traços dos 7 jurados (Big Five, atitudes de jurado com justificativa), voz e "como tende
+  a pensar", nas skills `skills/jurado_N/SKILL.md` (branch `feat/personas`, 11/12/2026).
+- [x] Regras comuns saíram das fichas para `config/juri.yaml` (`regras_jurados`): legenda da
+  escala 1–5, "traços são tendências, não regras de voto", uso das lembranças.
+- [x] Contradição "viés declarado × proibido de usar" resolvida: o viés pode atuar como
+  tendência; continuam proibidos discriminar e inventar prova.
+- [x] 12 vivências por jurado (84) em `perfis/vivencias/jurado_N.md`, indexadas na coleção
+  `vivencias` do Chroma; a ferramenta MCP `lembrar` devolve as **2 mais parecidas** com o caso
+  (`VIVENCIAS_K`, 0 desliga). O jurado é instruído a citar no máximo uma, só se tiver relação.
+- [ ] Reconstruir o índice (`python -m rag.ingestao`) e fazer um teste curto com o modelo.
+- [ ] **Grupo decide:** Ricardo (jurado 3) tem `duvida_para_absolver: 4`, mas o texto diz que
+  pouca dúvida já o faz hesitar (seria 1–2). Mudar a nota ou o texto?
+- [ ] **Grupo decide:** diversidade. Nenhum jurado é claramente punitivo ou pró-acusação;
+  o júri tende a absolver na dúvida e o kappa pode continuar alto.
 - [ ] Ablação: rodar o júri com perfil atual → + traços → + vivências e comparar kappa e acerto.
 - **Atenção (seção 12):** perfis não podem reforçar estereótipos; o grupo revisa junto.
 
@@ -107,6 +129,9 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
   voto, a justificativa e o perfil de cada jurado, as fontes, a certeza e a tela de revisão (T6).
 - [ ] Aviso de uso só para casos hipotéticos.
 - [ ] Escolher o deploy (seção 11) **depois** de T1/T2 e testar o link antes da apresentação.
+  Com as APIs o júri pode rodar fora da máquina local; ver limites de cota (8 chamadas por caso).
+- Reserva local para a demo (só se a API cair; não entra na avaliação): `ollama:qwen3.5:4b` e
+  `ollama:hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M`.
 
 ### T8 · Comparação de modelos — P1
 - [ ] Preencher as tabelas da seção 10 (acerto, latência, tokens/s, falhas de formato) com
@@ -123,6 +148,20 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
   caso já rodado e um plano B (gravação ou resultado salvo) caso o link ou o modelo falhe.
 - [ ] Validar o tema com o professor da disciplina.
 - Lembrete: **todos** precisam saber explicar o projeto, o código, a arquitetura e os resultados.
+
+### T10 · Modelos por API — P3 (branch `feat/apis`)
+- [x] `llm.py`: nome do modelo `provedor:modelo` (ModelScope, Gemini, Groq, OpenRouter,
+  Mistral, FreeAI); chaves só no `.env` (fora do git); URL fixa por provedor.
+- [x] **Sem fallback na avaliação**: o modelo de cada jurado é a variável do experimento. Em
+  429 o cliente espera e tenta de novo o mesmo modelo (`API_RETRIES`, padrão 8).
+- [x] ModelScope recusa `json_schema` → usa `function_calling` (escolhido por provedor em
+  `estruturado()`). Endpoint `.ai` (o `.cn` não funciona com a nossa conta).
+- [x] Workflow testado por API: ~5 s por caso (local: ~20 s).
+- [ ] Agente por API: com o Gemma ele faz mais buscas e estoura `MAX_PASSOS = 10`; o Gemini
+  devolve 503 de vez em quando. Ajustar o limite/prompt e repetir.
+- [ ] Júri por API: testar 2 casos antes da rodada completa (cotas por minuto).
+- Descartados: GLM-4.7-Flash (429 constante no ModelScope); FreeAI `auto/...` só para demo
+  (o roteador troca de modelo sozinho).
 
 ## Leituras por tarefa
 

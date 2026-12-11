@@ -1,0 +1,9 @@
+{
+  "arq": "workflow,agente",
+  "modelos": "gemini:gemma-4-26b-a4b-it",
+  "reps": 1,
+  "casos": "casos.json",
+  "ids": "c01,c09",
+  "categorias": "",
+  "cenario": "A"
+}

@@ -2,7 +2,7 @@
 import os
 import re
 from fastmcp import Client
-from llm import config, get_model
+from llm import config, estruturado, get_model
 from obs import etapa
 from schema import Voto
 
@@ -103,7 +103,7 @@ async def decidir(msgs, tentativas: int = 2, modelo: str | None = None,
                   geracao: dict | None = None) -> tuple[Voto, int, int]:
     """Chama o modelo com saída estruturada. Retorna (voto, tokens, falhas_de_formato).
     Uma falha de formato é devolvida ao modelo como observação na nova tentativa."""
-    model = get_model(modelo, geracao).with_structured_output(Voto, method="json_schema", include_raw=True)
+    model = estruturado(get_model(modelo, geracao), Voto, modelo)
     tokens = falhas = 0
     for _ in range(tentativas):
         with etapa("llm.decidir", modelo=modelo or "padrao") as info:
