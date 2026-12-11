@@ -80,23 +80,34 @@ def placar(votos: list[dict]) -> tuple[str, float, dict]:
     return venc, n / len(votos), dict(p)
 
 
-async def rodar(caso: str, urls=URLS, modo: str | None = None) -> dict:
+async def rodar(caso: str, urls=URLS, modo: str | None = None, previo: dict | None = None) -> dict:
+    """previo: resultado de uma rodada incomunicável do MESMO caso. No modo deliberação, a 1ª
+    rodada é igual à do incomunicável; reaproveitá-la (avaliar.py) só chama os jurados de novo
+    se o júri se dividir. Economiza ~metade das chamadas do júri na avaliação."""
     modo = modo or MODO
     c_san = sanitizar(caso)
     alerta = suspeita_injecao(caso)
     base = {"alertas": {"injecao": alerta, "dado_pessoal": tem_dado_pessoal(c_san)}}
 
-    triagem, tokens_jp = await juiz_presidente(c_san)
-    if triagem and not triagem.competencia_juri:     # handoff: devolve ao professor
-        return {**base, "veredicto": "fora_competencia", "justificativa": triagem.motivo,
-                "certeza": 0, "fontes": ["CF-5-XXXVIII"], "crime": triagem.crime,
-                "tokens": tokens_jp, "chamadas_llm": 1, "falhas_formato": 0, "humano": True,
-                "votos": [], "placar": {}, "rodadas": 0}
-
-    quesitos = triagem.quesitos if triagem else []
-    cards = [await asyncio.to_thread(card, u) for u in urls]
-    pedido = json.dumps({"caso": caso, "quesitos": quesitos}, ensure_ascii=False)
-    votos, falhas = await rodada(cards, pedido)
+    if previo is not None:
+        if previo.get("rodadas") == 0:               # handoff: nada a deliberar
+            return previo
+        quesitos, crime = previo.get("quesitos", []), previo.get("crime", "")
+        votos, falhas = list(previo["votos"]), list(previo.get("falhas_jurados", []))
+        tokens_jp = int(previo["tokens"]) - int(sum(v["tokens"] for v in votos))
+        cards = None
+    else:
+        triagem, tokens_jp = await juiz_presidente(c_san)
+        if triagem and not triagem.competencia_juri:     # handoff: devolve ao professor
+            return {**base, "veredicto": "fora_competencia", "justificativa": triagem.motivo,
+                    "certeza": 0, "fontes": ["CF-5-XXXVIII"], "crime": triagem.crime,
+                    "tokens": tokens_jp, "chamadas_llm": 1, "falhas_formato": 0, "humano": True,
+                    "votos": [], "placar": {}, "rodadas": 0}
+        quesitos = triagem.quesitos if triagem else []
+        crime = triagem.crime if triagem else ""
+        cards = [await asyncio.to_thread(card, u) for u in urls]
+        pedido = json.dumps({"caso": caso, "quesitos": quesitos}, ensure_ascii=False)
+        votos, falhas = await rodada(cards, pedido)
     if not votos:
         raise RuntimeError(f"nenhum jurado respondeu: {falhas}")
     venc, frac, pl = placar(votos)
@@ -104,6 +115,7 @@ async def rodar(caso: str, urls=URLS, modo: str | None = None) -> dict:
 
     if modo == "deliberacao" and frac < CONSENSO:
         rodadas = 2
+        cards = cards or [await asyncio.to_thread(card, u) for u in urls]
         pedido2 = json.dumps({"caso": caso, "quesitos": quesitos, "outros_votos": [
             {"veredicto": v["veredicto"], "justificativa": v["justificativa"]} for v in votos]},
             ensure_ascii=False)
@@ -119,7 +131,7 @@ async def rodar(caso: str, urls=URLS, modo: str | None = None) -> dict:
     fontes = [f for f, _ in Counter(f for v in lado for f in v["fontes"]).most_common(4)]
     return {**base, "veredicto": venc, "justificativa": max(lado, key=lambda v: v["certeza"])["justificativa"],
             "certeza": round(certeza), "fontes": fontes, "placar": pl, "consenso": round(frac, 2),
-            "crime": triagem.crime if triagem else "", "quesitos": quesitos,
+            "crime": crime, "quesitos": quesitos,
             "votos": votos, "rodadas": rodadas, "falhas_jurados": falhas,
             "tokens": tokens_jp + int(sum(v["tokens"] for v in votos)),
             "falhas_formato": int(sum(v.get("falhas_formato", 0) for v in votos)),

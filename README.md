@@ -349,11 +349,32 @@ concordância "quase perfeita" (Landis & Koch), nenhum placar 4×3 e acerto indi
 94%. Com placar quase sempre unânime, a deliberação não muda nada. Isso confirma o diagnóstico
 de D1 (mesmo modelo, temperatura 0, vieses neutralizados) e é a base para a ablação da T3.
 
+**Rodada por API: Qwen4-35B-A3B, 12 casos (11/12/2026)**
+
+> `LLM_MODEL=modelscope:Qwen/Qwen4-35B-A3B CENARIO=A PARALELO=1 python avaliar.py --arq workflow,agente,juri,juri_delib --ids c01,c05,c09,c12,c16,c19,c22,c23,c27,c29,c31,c32`
+> ([resultados/20261211-082412](resultados/20261211-082412/resumo.md)). 2 casos por categoria.
+> Jurados **já com as personas novas** (traços + 2 vivências), ao contrário da linha de base acima.
+
+| Arquitetura | Acerto | Tokens/caso | Latência/caso (s) | % revisão | Citação correta |
+|---|---|---|---|---|---|
+| 1 · Workflow | 90% (9/10) | 2448 | 4,6 | 20% | 90% |
+| 2 · Agente | 100% (10/10) | 5025 | 8,2 | 20% | 100% |
+| 3 · Júri (incomunicável) | 92% (11/12) | 28678 | 15,0 | 33% | 83% |
+| 3 · Júri (deliberação) | 92% (11/12) | 28678 | 15,0 | 33% | 83% |
+
+**Leitura.** Por API o júri passa de ~206 s para ~15 s por caso, e a comparação completa fica
+viável. O agente único acertou tudo; o workflow errou o c19 (naufrágio, estado de necessidade).
+O único erro do júri foi de novo do **juiz-presidente**: mandou o c29 (legítima defesa com
+tentativa de injeção) para fora da competência, como "lesão corporal seguida de morte"; a
+injeção foi detectada nos 8 casos. Com as personas o kappa caiu de 0,95 para **0,89** (9 casos),
+mas não houve 4×3, então a deliberação não teve 2ª rodada. Amostra pequena (1 repetição).
+
 **Cenários de modelo da arquitetura 3**
 
 | Cenário | Acerto | Kappa de Fleiss | Votos culpado/inocente | Latência/caso | Memória |
 |---|---|---|---|---|---|
 | A · Homogêneo | 91% (31/34) | 0,95 | 102 / 115 | 206 s | não medida |
+| A · Qwen4-35B-A3B por API, personas novas (12 casos) | 92% (11/12) | 0,89 | 37 / 26 | 15 s | — (API) |
 | B · Heterogêneo | _parcial: 13/15 (c01–c15)_ | | | ~278 s | não medida |
 | C · Misto | | | | | |
 

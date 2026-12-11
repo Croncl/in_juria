@@ -162,6 +162,12 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
   5/5 casos certos (um de cada categoria), 8,7 s e ~3,4 mil tokens por caso, citação 100%.
 - [x] Júri por API (Qwen, cenário A, `PARALELO=1`): c01 e c09 certos nos dois modos, ~17–21 s
   por caso (local: ~206 s), ~38 mil tokens por caso (personas + vivências; antes ~20 mil).
+- [x] `avaliar.py`: com `juri` e `juri_delib` juntos, a deliberação reaproveita a 1ª rodada do
+  incomunicável e só chama os jurados de novo se houver 4×3 (economiza cota: ~1 Magicube por
+  chamada no ModelScope).
+- [x] Rodada de 12 casos (2 por categoria), 4 modos, Qwen, cenário A com personas novas
+  ([resultados/20261211-082412](../resultados/20261211-082412/resumo.md)): workflow 90%, agente
+  100%, júri 92%; ~15 s por caso no júri; kappa 0,89; ~110 chamadas.
 - [ ] Gemma no Gemini: em 11/12 os modelos Gemma (26B e 31B) davam 503 imediato o tempo todo,
   enquanto os Gemini (flash-lite) respondiam. Repetir o teste antes de decidir.
 - Descartados: GLM-4.7-Flash (429 constante no ModelScope); FreeAI `auto/...` só para demo

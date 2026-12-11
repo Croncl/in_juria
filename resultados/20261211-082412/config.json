@@ -1,0 +1,9 @@
+{
+  "arq": "workflow,agente,juri,juri_delib",
+  "modelos": "modelscope:Qwen/Qwen4-35B-A3B",
+  "reps": 1,
+  "casos": "casos.json",
+  "ids": "c01,c05,c09,c12,c16,c19,c22,c23,c27,c29,c31,c32",
+  "categorias": "",
+  "cenario": "A"
+}

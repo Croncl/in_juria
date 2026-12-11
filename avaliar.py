@@ -9,6 +9,9 @@ Exemplos:
 Observações:
 - Casos "fora_competencia" só valem para o júri (testam o handoff do juiz-presidente);
   nas arquiteturas 1 e 2 ficam fora do acerto, para todas usarem o mesmo conjunto.
+- Com juri e juri_delib juntos, juri_delib reaproveita a 1ª rodada do juri (mesmo caso e
+  repetição) e só chama os jurados de novo quando o placar fica dividido; a latência e os
+  tokens da 1ª rodada são somados aos da 2ª, como se o modo tivesse rodado do zero.
 - --modelos troca o modelo das arquiteturas 1 e 2 e do juiz-presidente. Os 7 jurados são
   processos separados: o modelo deles vem do CENARIO/LLM_MODEL com que foram iniciados
   (o modelo usado por cada voto fica registrado em votos.jsonl).
@@ -104,6 +107,9 @@ async def aquecer(modelo: str):
 
 async def avaliar(casos, arqs, modelos, reps, pasta: Path):
     linhas, votos_out = [], []
+    inc: dict = {}   # (modelo, rep, caso) -> (resultado, latência) do juri, para o juri_delib
+    if "juri_delib" in arqs and "juri" in arqs:   # incomunicável primeiro
+        arqs = sorted(arqs, key=lambda a: (a == "juri_delib", arqs.index(a)))
     for modelo in modelos:
         llm.LLM = modelo                       # get_model() lê llm.LLM a cada chamada
         print(f"\n=== modelo {modelo}")
@@ -115,11 +121,18 @@ async def avaliar(casos, arqs, modelos, reps, pasta: Path):
                         continue
                     execucao.set(f"{nome}:{c['id']}:{rep}")
                     t0 = time.perf_counter()
+                    previo = inc.get((modelo, rep, c["id"])) if nome == "juri_delib" else None
                     try:
-                        r, erro = await ARQS[nome](c["texto"]), ""
+                        if previo:
+                            r, erro = await multiagente.rodar(c["texto"], modo="deliberacao",
+                                                              previo=previo[0]), ""
+                        else:
+                            r, erro = await ARQS[nome](c["texto"]), ""
                     except Exception as ex:
                         r, erro = {}, f"{type(ex).__name__}: {ex}"[:200]
-                    lat = round(time.perf_counter() - t0, 2)
+                    lat = round(time.perf_counter() - t0 + (previo[1] if previo else 0), 2)
+                    if nome == "juri" and r:
+                        inc[(modelo, rep, c["id"])] = (r, lat)
                     tk = int(r.get("tokens", 0))
                     fontes = [f.upper() for f in r.get("fontes", [])]
                     linha = {
