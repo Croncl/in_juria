@@ -12,6 +12,12 @@ cenario: A
 # Pode ser sobrescrito pela variável de ambiente LLM_MODEL.
 modelo_padrao: ollama:gemma4:12b     # escolhido pela comparação de 2026-12-03 (resultados/20261203-140357 e -160627)
 
+# Modelo do juiz-presidente (triagem e quesitos). Não vota, então não entra na comparação dos
+# jurados. Com qwen3.5:4b a triagem errava o réu (c29: o assaltante morto) e listava teses que
+# não se aplicam; gemma4:12b acertou. Carregado sozinho: o modelo dos jurados sai da memória antes
+# e o do juiz sai depois (11/12/2026). Vazio = o mesmo dos jurados. Sobrescrito por JUIZ_PRESIDENTE_MODEL.
+modelo_juiz_presidente: ollama:gemma4:12b
+
 geracao:                             # [ ] parâmetros padrão
   temperatura: 0.0
   top_p: 1.0

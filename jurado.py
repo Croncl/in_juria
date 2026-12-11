@@ -18,7 +18,7 @@ from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
 from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
-from comum import chamar_mcp, decidir, sanitizar
+from comum import bloco_caso, chamar_mcp, decidir, sanitizar
 from llm import CENARIO, LLM, config
 from obs import etapa, registrar
 from schema import VotoJurado
@@ -77,14 +77,16 @@ async def julgar(cfg: dict, entrada: str) -> dict:
               f"SUA FORMA DE AVALIAR ({cfg['skill'].get('name')}):\n{cfg['skill']['corpo']}")
     lembrancas = []
     if VIVENCIAS_K:
-        lembrancas = await chamar_mcp("lembrar", {"jurado": cfg["nome"], "caso": caso, "k": VIVENCIAS_K})
+        lembrancas = await chamar_mcp("lembrar", {"jurado": cfg["nome"], "caso": caso, "k": VIVENCIAS_K,
+                                                  "etiquetas": pedido.get("etiquetas") or []})
         if lembrancas:
+            # só o texto entra no prompt; "porque" (etiquetas, posições) é para a interface/auditoria
             perfil += ("\n\nLEMBRANÇAS SUAS QUE O CASO TROUXE À MENTE (podem não ter relação com ele):\n"
-                       + "\n\n".join(lembrancas))
+                       + "\n\n".join(l["texto"] if isinstance(l, dict) else l for l in lembrancas))
     with etapa("jurado.julgar", jurado=cfg["nome"], modelo=cfg["modelo"],
                rodada=2 if pedido.get("outros_votos") else 1):
         msgs = [{"role": "system", "content": f"{REGRAS_GERAIS}\n\n{perfil}"},
-                {"role": "user", "content": f"<caso>{caso}</caso>\n\n{extra.strip()}".strip()}]
+                {"role": "user", "content": f"{bloco_caso(caso)}\n\n{extra.strip()}".strip()}]
         voto, tokens, falhas = await decidir(msgs, modelo=cfg["modelo"], geracao=cfg["geracao"],
                                              esquema=VotoJurado)
     # lembrancas: para a interface mostrar o que o jurado leu (transparência).

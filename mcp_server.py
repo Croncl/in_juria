@@ -6,6 +6,7 @@ from fastmcp import FastMCP
 from langchain_chroma import Chroma
 from llm import get_embeddings
 from rag.ingestao import COLECAO, COLECAO_VIV, INDICE, todos_chunks
+from rag.vivencias_busca import ordenar
 
 mcp = FastMCP("injuria")
 K_MAX = 6
@@ -51,12 +52,16 @@ def buscar_fontes(consulta: str, k: int = 4) -> str:
 
 
 @mcp.tool()
-def lembrar(jurado: str, caso: str, k: int = 2) -> list[str]:
-    """Devolve as k vivências (lembranças fictícias) do jurado mais parecidas com o caso.
-    São contexto biográfico da persona, não prova nem fonte legal."""
+def lembrar(jurado: str, caso: str, k: int = 2, etiquetas: list[str] | None = None) -> list[dict]:
+    """Devolve as k vivências (lembranças fictícias) do jurado que o caso traz à mente:
+    busca híbrida (etiquetas do juiz-presidente + semântica + BM25, rag/vivencias_busca.py).
+    Cada item: {id, texto, porque}. São contexto biográfico da persona, não prova nem fonte legal."""
     k = max(1, min(int(k), 3))
-    docs = _db_viv().similarity_search(caso[:1000], k=k, filter={"jurado": jurado})
-    return [d.page_content for d in docs]
+    res = _db_viv().similarity_search_with_score(caso[:1000], k=50, filter={"jurado": jurado})
+    docs = [{"id": d.metadata["id"], "texto": d.page_content, "temas": d.metadata.get("temas", "")}
+            for d, _ in res]
+    # Chroma devolve distância (menor = mais parecido): nota semântica = -distância.
+    return ordenar(caso[:1000], etiquetas or [], docs, [-dist for _, dist in res], k)
 
 
 @mcp.tool()

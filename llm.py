@@ -57,7 +57,7 @@ def _params(nome: str, geracao: dict | None) -> dict:
         # reasoning=False desliga o "thinking" (Qwen3.5/Gemma4): menos tokens e latência.
         p.update(reasoning=os.getenv("LLM_THINK", "0") == "1",
                  num_ctx=int(os.getenv("LLM_NUM_CTX", "8192")),
-                 keep_alive=os.getenv("OLLAMA_KEEP_ALIVE", "30m"))
+                 keep_alive=g.get("keep_alive", os.getenv("OLLAMA_KEEP_ALIVE", "30m")))
         if "top_p" in g: p["top_p"] = g["top_p"]
         if "seed" in g: p["seed"] = g["seed"]
     return p
@@ -76,6 +76,22 @@ def get_model(nome: str | None = None, geracao: dict | None = None):
                                max_retries=int(os.getenv("API_RETRIES", "8")), timeout=180,
                                **extra, **_params(nome, geracao))
     return init_chat_model(nome, **_params(nome, geracao))
+
+
+def descarregar(nome: str | None) -> None:
+    """Tira um modelo do Ollama da memória agora (keep_alive=0). Usado para o juiz-presidente
+    (gemma4:12b) e os jurados (qwen3.5:4b) não ocuparem a memória ao mesmo tempo: a iGPU
+    divide a RAM com o sistema. Em provedores de API não faz nada."""
+    if not nome or not nome.startswith("ollama:"):
+        return
+    import requests
+    url = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+    url = url if url.startswith("http") else f"http://{url}"
+    try:
+        requests.post(f"{url}/api/generate", json={"model": nome.partition(":")[2], "keep_alive": 0},
+                      timeout=30)
+    except requests.RequestException:
+        pass        # só economia de memória: se falhar, o Ollama troca sozinho quando faltar
 
 
 def estruturado(modelo, esquema, nome: str | None = None):

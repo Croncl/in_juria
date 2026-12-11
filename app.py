@@ -343,13 +343,16 @@ class PalcoJuri:
             a.markdown(f"**Crime imputado:** {t['crime']}")
             b.markdown(":green-badge[vai a júri]" if t["competencia_juri"] else ":gray-badge[fora do júri]")
             st.markdown(f"**Motivo:** {t['motivo']}")
+            if t.get("etiquetas") and t["competencia_juri"]:
+                st.markdown("**Temas do caso** (puxam as lembranças dos jurados): "
+                            + " ".join(f":blue-badge[{e}]" for e in t["etiquetas"]))
             if t.get("quesitos"):
                 st.markdown("**Quesitos (CPP-483):**\n" + "\n".join(f"{i}. {q}" for i, q in enumerate(t["quesitos"], 1)))
             if t.get("explicacao") and t["competencia_juri"]:
                 with st.expander("🗣️ Explicação aos jurados (CPP-484): o que os leigos recebem no lugar da lei",
                                  expanded=True):
                     st.write(t["explicacao"])
-            st.caption(f"{d['tokens']} tokens")
+            st.caption(f"`{multiagente.JUIZ_PRESIDENTE_MODEL or multiagente.LLM}` · {d['tokens']} tokens")
         if t["competencia_juri"] is False:
             for v in self.vagas[1]:
                 v.empty()
@@ -378,7 +381,11 @@ class PalcoJuri:
             st.write(v["justificativa"])
             with st.expander("Lembranças"):
                 for l in v.get("lembrancas", []) or ["(nenhuma)"]:
-                    st.markdown(f"> {l}")
+                    if isinstance(l, dict):     # busca híbrida: mostra por que foi lembrada
+                        st.markdown(f"> {l['texto']}")
+                        st.caption(f"{l['id']} · {l['porque']}")
+                    else:
+                        st.markdown(f"> {l}")
             with st.expander("Quem é"):
                 st.markdown(f.get("perfil", ""))
             st.caption(f"`{v.get('modelo', '?')}` · {v.get('tokens', 0)} tokens")
@@ -579,7 +586,8 @@ def pagina_jurados(amb: dict):
             _barras(tr.get("atitudes", {}), just)
         st.caption("Traços são tendências, não regras de voto (config/juri.yaml, regras_jurados).")
     with t3:
-        st.caption("Lembranças fictícias. Em cada caso, só as 2 mais parecidas entram no prompt do jurado.")
+        st.caption("Lembranças fictícias. Em cada caso, só 2 entram no prompt do jurado, escolhidas por busca híbrida: "
+                   "temas do caso (dados pelo juiz-presidente) + semântica + palavras-chave (BM25).")
         for v in j["vivencias"]:
             with st.expander(f"{v['id']} · {v.get('temas', '')} · puxa para: {v.get('puxa_para', '—')}"):
                 st.markdown(v["texto"])

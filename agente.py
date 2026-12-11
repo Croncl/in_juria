@@ -3,8 +3,9 @@ import os
 from langchain.agents import create_agent
 from langchain.agents.structured_output import ToolStrategy
 from langchain.tools import tool
-from comum import (BASE, chamar_mcp, evidencias, fontes_validas, ids_fontes, precisa_humano, sanitizar,
-                   suspeita_injecao, tem_dado_pessoal)
+from langgraph.errors import GraphRecursionError
+from comum import (BASE, bloco_caso, chamar_mcp, decidir, evidencias, evidencias_caso, fontes_validas, ids_fontes,
+                   mensagens, precisa_humano, sanitizar, suspeita_injecao, tem_dado_pessoal)
 from llm import get_model
 from obs import etapa
 from schema import Voto
@@ -45,18 +46,31 @@ async def rodar(caso: str) -> dict:
     ag = create_agent(get_model(), tools=_ferramentas(coletado), system_prompt=INSTRUCOES,
                       response_format=ToolStrategy(Voto))
     c = sanitizar(caso)
+    estourou = False
     with etapa("ag.rodar") as info:
-        r = await ag.ainvoke({"messages": [{"role": "user", "content": f"<caso>{c}</caso>"}]},
-                             {"recursion_limit": MAX_PASSOS})
-        msgs = r["messages"]
+        try:
+            r = await ag.ainvoke({"messages": [{"role": "user", "content": bloco_caso(c)}]},
+                                 {"recursion_limit": MAX_PASSOS})
+            msgs = r["messages"]
+            v = r["structured_response"].model_dump()
+            tokens = sum((getattr(m, "usage_metadata", None) or {}).get("total_tokens", 0) for m in msgs)
+            chamadas = sum(1 for m in msgs if m.type == "ai")
+        except GraphRecursionError:
+            # Modelo pequeno (qwen3.5:4b, c30) pode buscar sem parar e estourar o limite. Em vez de
+            # perder o caso, decide uma vez, sem ferramentas, com o que já buscou (ou com a busca
+            # do workflow, se não buscou nada). Os tokens do laço se perdem: subestimados.
+            estourou = True
+            evid = "\n".join(coletado) or await evidencias_caso(c)
+            coletado.append(evid)
+            voto, tokens, _ = await decidir(mensagens(c, evid))
+            v, chamadas = voto.model_dump(), MAX_PASSOS // 2 + 1
         info["buscas"] = len(coletado)
-    v = r["structured_response"].model_dump()
-    tokens = sum((getattr(m, "usage_metadata", None) or {}).get("total_tokens", 0) for m in msgs)
+        info["limite_passos"] = estourou
     validas = fontes_validas(v["fontes"], "\n".join(coletado))
     alerta = suspeita_injecao(caso)
     return {**v, "fontes": validas or v["fontes"], "tokens": tokens, "falhas_formato": 0,
-            "chamadas_llm": sum(1 for m in msgs if m.type == "ai"), "buscas": len(coletado),
+            "chamadas_llm": chamadas, "buscas": len(coletado),
             "recuperadas": ids_fontes("\n".join(coletado)),
             "alertas": {"injecao": alerta, "dado_pessoal": tem_dado_pessoal(c),
-                        "sem_busca": not coletado},
-            "humano": precisa_humano(v["certeza"], alerta=alerta or not coletado)}
+                        "sem_busca": not coletado, "limite_passos": estourou},
+            "humano": precisa_humano(v["certeza"], alerta=alerta or not coletado or estourou)}
