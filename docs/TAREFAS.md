@@ -55,9 +55,12 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
 - [x] Revisar e mesclar na `main` **antes** da T1, para a linha de base já usar o prompt novo.
 
 ### T1 · Rodar a arquitetura 3 no cenário A — P3
-- [ ] Subir MCP e jurados (`python mcp_server.py`, `CENARIO=A python subir_jurados.py`).
-- [ ] `python avaliar.py --arq multiagente` nos modos `incomunicavel` e `deliberacao`
-  (`MULTI_MODO`).
+- [x] Subir MCP e jurados (`python mcp_server.py`, `CENARIO=A python subir_jurados.py`).
+- [ ] `CENARIO=A python avaliar.py --arq juri,juri_delib` (`juri` = incomunicável,
+  `juri_delib` = deliberação). Em andamento desde 10/12/2026 22h20; ~3,6 min por caso
+  (teste com c01: 7×0, ~22 mil tokens, sem falha de formato), ~4–5 h no total.
+- Decidido (10/12/2026): a T1 roda **sem** completar `docs/FICHAS_JURADOS.md` (nenhum código
+  lê esse arquivo; os perfis em `perfis/` já estão completos). As fichas ficam na T9.
 - **Entregável:** pasta em `resultados/` e as linhas "3 · Júri" da tabela da seção 9 do README.
 - **Pronto quando:** acerto, tokens, latência, % revisão e kappa preenchidos nos dois modos.
 - Esta é a **linha de base** antes de mexer nas personas (D1).
@@ -113,6 +116,10 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
 - [ ] `config/juri.yaml`: confirmar ou remover as marcas `[ ]`.
 - [ ] README: nomes do grupo, link do app, seções 12 (falhas) e 13 (conclusões).
 - [ ] Slides em `slides/apresentacao.pdf`.
+- [ ] **Demonstração ao vivo** (o README exige o app em deploy funcionando no dia). Falta
+  decidir: quais casos mostrar (o grupo escolhe; não precisam ser os da avaliação), quem
+  conduz e em quanto tempo. Atenção: na iGPU local o júri leva ~3,6 min por caso. Ter um
+  caso já rodado e um plano B (gravação ou resultado salvo) caso o link ou o modelo falhe.
 - [ ] Validar o tema com o professor da disciplina.
 - Lembrete: **todos** precisam saber explicar o projeto, o código, a arquitetura e os resultados.
 
