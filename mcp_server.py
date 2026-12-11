@@ -5,7 +5,7 @@ from functools import lru_cache
 from fastmcp import FastMCP
 from langchain_chroma import Chroma
 from llm import get_embeddings
-from rag.ingestao import COLECAO, INDICE, todos_chunks
+from rag.ingestao import COLECAO, COLECAO_VIV, INDICE, todos_chunks
 
 mcp = FastMCP("injuria")
 K_MAX = 6
@@ -16,6 +16,12 @@ def _db():
     if not INDICE.exists():
         raise RuntimeError("Índice ausente: rode `python -m rag.ingestao`")
     return Chroma(collection_name=COLECAO, persist_directory=str(INDICE),
+                  embedding_function=get_embeddings())
+
+
+@lru_cache(maxsize=1)
+def _db_viv():
+    return Chroma(collection_name=COLECAO_VIV, persist_directory=str(INDICE),
                   embedding_function=get_embeddings())
 
 
@@ -42,6 +48,15 @@ def buscar_fontes(consulta: str, k: int = 4) -> str:
     (parte geral e crimes dolosos contra a vida) os trechos mais relevantes para a consulta.
     Retorna trechos com identificador (ex.: [CP-25])."""
     return buscar(consulta, k)
+
+
+@mcp.tool()
+def lembrar(jurado: str, caso: str, k: int = 2) -> list[str]:
+    """Devolve as k vivências (lembranças fictícias) do jurado mais parecidas com o caso.
+    São contexto biográfico da persona, não prova nem fonte legal."""
+    k = max(1, min(int(k), 3))
+    docs = _db_viv().similarity_search(caso[:1000], k=k, filter={"jurado": jurado})
+    return [d.page_content for d in docs]
 
 
 @mcp.tool()

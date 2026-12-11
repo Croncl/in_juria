@@ -18,7 +18,7 @@ from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
 from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
-from comum import decidir, evidencias_caso, mensagens, sanitizar
+from comum import chamar_mcp, decidir, evidencias_caso, mensagens, sanitizar
 from llm import CENARIO, LLM, config
 from obs import etapa, registrar
 
@@ -26,6 +26,9 @@ RAIZ = Path(__file__).parent
 TOKEN = os.getenv("JURI_TOKEN", "troque-este-token")
 # Regras iguais para os 7 jurados (config/juri.yaml); o perfil e a skill trazem só o que é próprio.
 REGRAS_JURADOS = config().get("regras_jurados", "").strip()
+# Quantas vivências (perfis/vivencias/) entram no prompt: as k mais parecidas com o caso.
+# VIVENCIAS_K=0 desliga, para a ablação da T3 (só traços × traços + vivências).
+VIVENCIAS_K = int(os.getenv("VIVENCIAS_K", "2"))
 
 
 def ler_md(caminho: Path) -> tuple[dict, str]:
@@ -65,6 +68,11 @@ async def julgar(cfg: dict, entrada: str) -> dict:
                   "\nReconsidere seu voto; mude só se o argumento for melhor.")
     perfil = (f"{REGRAS_JURADOS}\n\nSEU PERFIL:\n{cfg['perfil']}\n\n"
               f"SUA FORMA DE AVALIAR ({cfg['skill'].get('name')}):\n{cfg['skill']['corpo']}")
+    if VIVENCIAS_K:
+        lembrancas = await chamar_mcp("lembrar", {"jurado": cfg["nome"], "caso": caso, "k": VIVENCIAS_K})
+        if lembrancas:
+            perfil += ("\n\nLEMBRANÇAS SUAS QUE O CASO TROUXE À MENTE (podem não ter relação com ele):\n"
+                       + "\n\n".join(lembrancas))
     with etapa("jurado.julgar", jurado=cfg["nome"], modelo=cfg["modelo"],
                rodada=2 if pedido.get("outros_votos") else 1):
         voto, tokens, falhas = await decidir(mensagens(caso, await evidencias_caso(caso), perfil, extra.strip()),
