@@ -9,7 +9,7 @@ card:                         # A. Identidade (Agent Card público)
   streaming: false
 modelos:                      # C. Modelo deste jurado por cenário (vazio = modelo_padrao)
   A:                          # herda modelo_padrao
-  B: ollama:hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M  # candidato experimental
+  B: gemini:gemma-4-26b-a4b-it  # API (11/12/2026); a rodada local anterior está em resultados/20261211-060230
   C: ollama:hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M  # candidato experimental
 geracao: {}                   # herda os parâmetros comuns
 skill: jurado_4              # E. Skill própria: skills/jurado_4/SKILL.md

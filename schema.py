@@ -13,9 +13,11 @@ class Voto(BaseModel):
 class Triagem(BaseModel):
     """Análise do juiz-presidente (supervisor) antes de convocar o júri."""
     crime: str = Field(description="crime imputado, ex.: homicídio qualificado tentado")
+    # motivo ANTES da decisão (como a justificativa no Voto): com a decisão primeiro, o modelo
+    # chegou a escrever "atrai a competência do júri" e marcar competencia_juri=false (c21).
+    motivo: str = Field(description="uma frase: por que o caso é ou não da competência do júri")
     competencia_juri: bool = Field(description="true se for crime DOLOSO contra a vida (CF-5-XXXVIII)")
     quesitos: list[str] = Field(description="perguntas aos jurados na ordem do CPP-483: materialidade, autoria, absolvição")
-    motivo: str = Field(description="uma frase")
 
 
 class Avaliacao(BaseModel):

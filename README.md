@@ -165,6 +165,24 @@ juiz-presidente (supervisor): identifica o crime, verifica a competência do jú
                     └─ modo "deliberacao" e placar 4×3 → 2ª rodada com os argumentos anônimos dos outros
 ```
 
+**O juiz-presidente** (`juiz_presidente()` e `rodar()` em `multiagente.py`) faz, no júri
+simulado, o papel do juiz togado no rito real (CPP-447 a 497): **conduz** o julgamento, mas
+**não vota**. Função:
+
+1. **Triagem:** uma chamada ao LLM com saída estruturada (`Triagem` em `schema.py`): identifica
+   o crime imputado, explica por que é ou não da competência do júri (CF-5-XXXVIII: crimes
+   dolosos contra a vida) e decide. O motivo vem antes da decisão, como a justificativa no `Voto`.
+2. **Handoff:** se o caso não é da competência do júri (furto, homicídio culposo, latrocínio…),
+   devolve ao professor e o júri não é convocado.
+3. **Quesitos:** formula as perguntas aos jurados na ordem do CPP-483 (materialidade, autoria,
+   absolvição).
+4. **Condução, em código, sem LLM:** convoca os 7 jurados via A2A, conta os votos (maioria,
+   CPP-489; empate por jurado faltante favorece o réu), decide se há 2ª rodada (modo deliberação
+   e placar 4×3) e consolida veredicto, certeza, fontes e pedido de revisão humana.
+
+A triagem é medida à parte (`avaliar_triagem.py`, 1 chamada por caso). Ver a seção 9: no cenário
+A, todos os erros do júri vieram dela, não dos jurados.
+
 - Cada jurado é um **servidor A2A próprio** (um processo, uma porta 8001–8007), com perfil
   humano, skill própria, Agent Card e **modelo definido pelo cenário** (seção 5).
 - O Agent Card expõe nome, descrição e skill — **nunca** o prompt nem o modelo.
@@ -253,6 +271,9 @@ C a definir.
 | Chunk = um artigo | a citação (`CP-25`, `CPP-483`) fica exata e verificável |
 | Reflexão determinística (confere IDs citados contra os recuperados) | barata e objetiva; o LLM só é chamado de novo se falhar |
 | Juiz-presidente como supervisor | reproduz o rito real (competência, quesitos) e dá um handoff com critério legal claro |
+| Juiz-presidente **não** é um servidor A2A | A2A serve para isolar pares independentes: cada jurado tem processo, modelo e persona próprios, o Agent Card esconde o prompt e ninguém vê o voto do outro (incomunicabilidade). O juiz-presidente é o oposto: é o orquestrador, precisa ver todos os votos e controlar o fluxo. Como servidor A2A, ganharia só um salto de rede, latência, autenticação e um ponto de falha a mais, sem nenhum isolamento útil |
+| Juiz-presidente **não** é um agente (sem tools nem laço) | a tarefa é uma decisão só (competência + quesitos), com critérios legais fixos no prompt. Um agente com ferramentas decidiria quantas vezes buscar e o que fazer; aqui isso só traria variação e custo. As regras do rito (maioria, empate, 2ª rodada, handoff) ficam em **código determinístico**: auditáveis e iguais em toda execução. É uma etapa de workflow com uma chamada ao LLM, dentro do orquestrador |
+| Motivo antes da decisão na `Triagem` | com a decisão primeiro, o modelo chegou a escrever "atrai a competência do júri" e marcar `competencia_juri=false` (c21). Com o motivo primeiro e 3 critérios gerais no prompt (vale o crime imputado, não a tese de defesa; dolo eventual vai a júri; latrocínio não, Súmula 603 do STF), a triagem foi de 31/34 para 34/34 |
 | Modo incomunicável como padrão | fiel ao júri brasileiro (CPP-466); a deliberação é medida como variante |
 | Empate (jurado faltante) favorece o réu | presunção de inocência (CF-5-LVII) |
 | Jurados em série por padrão | uma GPU integrada atende uma chamada por vez; `PARALELO=1` para provedores de API |
@@ -375,7 +396,8 @@ mas não houve 4×3, então a deliberação não teve 2ª rodada. Amostra pequen
 |---|---|---|---|---|---|
 | A · Homogêneo | 91% (31/34) | 0,95 | 102 / 115 | 206 s | não medida |
 | A · Qwen4-35B-A3B por API, personas novas (12 casos) | 92% (11/12) | 0,89 | 37 / 26 | 15 s | — (API) |
-| B · Heterogêneo | _parcial: 13/15 (c01–c15)_ | | | ~278 s | não medida |
+| B · Heterogêneo, local | _parcial: 13/15 (c01–c15)_ | | | ~278 s | não medida |
+| B · 4 Qwen4-35B + 3 Gemma 4 26B por API (12 casos) | _inválida: 83% / 92% (delib.)_ | _2 casos com 7 votos_ | 28 / 19 | 110 s | — (API) |
 | C · Misto | | | | | |
 
 > Cenário B: rodada **local interrompida** em 11/12/2026 após 15 casos, só no modo
@@ -383,6 +405,28 @@ mas não houve 4×3, então a deliberação não teve 2ª rodada. Amostra pequen
 > Não vale como resultado final: será refeita por API. Mesmo assim, **7 dos 15 placares foram
 > 4×3** (no cenário A, nenhum), um sinal de que misturar modelos aumenta a divergência
 > ([nota](resultados/20261211-060230/NOTA.md)).
+>
+> Cenário B por API (11/12/2026, [resultados/20261211-114752](resultados/20261211-114752/resumo.md)):
+> juiz-presidente e jurados 1, 3, 5 e 7 com `modelscope:Qwen/Qwen4-35B-A3B`; jurados 2, 4 e 6 com
+> `gemini:gemma-4-26b-a4b-it`. **Não vale como medida:** 16 das 30 chamadas aos jurados Gemma
+> falharam com **429** (limite por minuto da cota gratuita do Gemini: 3 jurados em paralelo, com
+> prompts de ~5 mil tokens); os Qwen não falharam (40/40). Jurado que falha fica fora da contagem,
+> então só 2 dos 9 casos julgados tiveram os 7 votos, e o kappa não é interpretável. As latências
+> altas (c23 e c27, ~550 s) são as esperas das novas tentativas. O que se aproveita: no c19
+> (naufrágio, estado de necessidade) o placar ficou dividido, a 2ª rodada virou o voto para
+> inocente e corrigiu o veredicto (83% → 92%), o primeiro caso em que a deliberação mudou algo.
+> O c29 foi de novo mandado para fora do júri, apesar dos 34/34 no teste da triagem: a triagem
+> não é determinística. Refazer com menos paralelismo nos jurados Gemma ou outro provedor.
+
+**Triagem do juiz-presidente (34 casos, Qwen4-35B-A3B)**
+
+| Versão | Acerto | Erros | Resultado |
+|---|---|---|---|
+| decisão antes do motivo | 31/34 | c21 (motivo e decisão contraditórios), c23 (racha: dolo eventual tratado como culposo), c34 (latrocínio mandado a júri) | [20261211-113957-triagem](resultados/20261211-113957-triagem/triagem.csv) |
+| motivo antes + 3 critérios de competência | **34/34** | — | [20261211-114322-triagem](resultados/20261211-114322-triagem/triagem.csv) |
+
+> Ressalva: os 3 critérios foram escritos olhando os erros destes mesmos casos (risco de
+> sobreajuste), e 1 rodada não mede a variação: o c29 errou de novo na rodada do cenário B.
 
 **Primeiro teste (1 caso, qwen3.5:4b, perfis ainda em branco — não vale como resultado):**
 homicídio pelas costas com testemunhas e câmeras → as três votaram culpado. Workflow 13 s e
@@ -475,6 +519,8 @@ Pontos para a análise crítica:
 - Mascaramento não cobre nomes; detector de injeção é heurístico.
 - APIs gratuitas: cotas por minuto/dia e erros 503 podem atrasar ou travar uma rodada; o
   provedor pode mudar o modelo servido sem aviso. Os casos enviados são hipotéticos.
+- Cenário B por API: jurado que falha (429) sai da contagem; com muitas falhas o "júri" vira
+  um júri de 4 e a comparação de cenários perde o sentido. Exigir os 7 votos ou repetir o caso.
 - Personas: traços e vivências escritos pelo grupo podem carregar estereótipos; o júri atual não
   tem jurado claramente punitivo, o que pode puxar os votos para a absolvição.
 

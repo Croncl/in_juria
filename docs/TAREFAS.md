@@ -80,6 +80,11 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
 - Os cenários B/C precisam ser rodados também para o A por API, para a comparação ser justa
   (a linha de base da T1 foi local, com gemma4:12b).
 - Sugestão: rodada curta (~12 casos variados) antes dos 34.
+- 11/12/2026: cenário B por API em 12 casos (jurados 1/3/5/7 Qwen, 2/4/6 Gemma;
+  [resultados/20261211-114752](../resultados/20261211-114752/resumo.md)) **não vale**: os
+  jurados Gemma tiveram 16/30 chamadas com 429 (cota por minuto do Gemini) e saíram da
+  contagem; só 2 de 9 casos com os 7 votos. Aproveitável: no c19 a deliberação virou o voto e
+  corrigiu o veredicto (83% → 92%). Refazer com os Gemma sem paralelismo (ou outro provedor).
 - **Entregável:** tabela "Cenários de modelo da arquitetura 3" da seção 9.
 - **Pronto quando:** acerto, kappa, votos culpado/inocente, latência e memória por cenário.
 
@@ -168,8 +173,11 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
 - [x] Rodada de 12 casos (2 por categoria), 4 modos, Qwen, cenário A com personas novas
   ([resultados/20261211-082412](../resultados/20261211-082412/resumo.md)): workflow 90%, agente
   100%, júri 92%; ~15 s por caso no júri; kappa 0,89; ~110 chamadas.
-- [ ] Gemma no Gemini: em 11/12 os modelos Gemma (26B e 31B) davam 503 imediato o tempo todo,
-  enquanto os Gemini (flash-lite) respondiam. Repetir o teste antes de decidir.
+- [x] Gemma no Gemini: de manhã (11/12) dava 503 o tempo todo; à tarde voltou. Mas com 3
+  jurados Gemma em paralelo, 16 de 30 chamadas deram 429 (cota por minuto). Ver T2.
+- [x] Triagem do juiz-presidente medida à parte (`avaliar_triagem.py`, 34 casos): 31/34 →
+  **34/34** com o motivo antes da decisão e 3 critérios de competência. Ressalva: critérios
+  derivados dos mesmos casos, e o c29 voltou a errar na rodada do cenário B (não determinística).
 - Descartados: GLM-4.7-Flash (429 constante no ModelScope); FreeAI `auto/...` só para demo
   (o roteador troca de modelo sozinho).
 

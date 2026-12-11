@@ -9,7 +9,7 @@ card:                         # A. Identidade (Agent Card público)
   streaming: false
 modelos:                      # C. Modelo deste jurado por cenário (vazio = modelo_padrao)
   A:                          # herda modelo_padrao
-  B: ollama:qwen3.5:4b  # candidato experimental
+  B: modelscope:Qwen/Qwen4-35B-A3B  # API (11/12/2026); a rodada local anterior está em resultados/20261211-060230
   C: ollama:qwen3.5:4b  # candidato experimental
 geracao: {}                   # herda os parâmetros comuns
 skill: jurado_5              # E. Skill própria: skills/jurado_5/SKILL.md
