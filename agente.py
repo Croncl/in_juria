@@ -1,4 +1,5 @@
 """Arquitetura 2 - Agente único com tool calling (create_agent): decide quando e o que buscar."""
+import os
 from langchain.agents import create_agent
 from langchain.agents.structured_output import ToolStrategy
 from langchain.tools import tool
@@ -8,7 +9,10 @@ from llm import get_model
 from obs import etapa
 from schema import Voto
 
-MAX_PASSOS = 10  # limite de passos do agente (guardrail)
+# Limite de passos do grafo (guardrail). Cada rodada de ferramentas gasta 2 passos (modelo +
+# ferramentas): 16 = até ~6 rodadas de busca. Com 10, o Gemma 4 26B por API (que busca mais
+# que o gemma4:12b local) estourava o limite antes de responder.
+MAX_PASSOS = int(os.getenv("MAX_PASSOS", "16"))
 
 INSTRUCOES = BASE + (
     "\n\nVocê tem ferramentas SOMENTE DE LEITURA. Antes de decidir, use `buscar_fontes` "

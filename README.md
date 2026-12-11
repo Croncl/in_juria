@@ -1,7 +1,8 @@
 # IN-JÚR-IA — Tribunal do júri simulado com 7 jurados de IA
 
 > Projeto Final — IA Agêntica 2026.2
-> Modelo local primeiro (Ollama), sem chave de API, com provedor trocável.
+> Modelos por API (Gemini e ModelScope, planos gratuitos) nos testes; modelo local (Ollama) para
+> embeddings e como reserva da demo. Provedor trocável em `llm.py`.
 >
 > **Link do app:** _(preencher após o deploy)_ · **Slides:** [slides/apresentacao.pdf](slides/apresentacao.pdf)
 > **Grupo:** _(nomes dos 4–5 integrantes)_
@@ -153,7 +154,7 @@ preparar (sanitiza, detecta injeção e dado pessoal) → buscar (MCP) → julga
 
 **2) Agente único (`create_agent` + tool calling)** — `agente.py`
 O modelo decide **quando e o que** buscar (`buscar_fontes`, `obter_fonte`), quantas vezes,
-até o limite de 10 passos, e termina com `Voto` via `ToolStrategy`.
+até o limite de `MAX_PASSOS` (16 passos do grafo, ~6 rodadas de busca), e termina com `Voto` via `ToolStrategy`.
 
 **3) Tribunal do júri multiagente (A2A)** — `jurado.py`, `multiagente.py`
 
@@ -190,9 +191,23 @@ código usa ficam em:
 |---|---|
 | `config/juri.yaml` | configuração comum: servidor, modelo padrão, parâmetros de geração, regra do veredicto, `regras_gerais` (as 3 arquiteturas) e `regras_jurados` (papel, imparcialidade e critério iguais para os 7) |
 | `perfis/jurado_N.md` | Agent Card, modelo por cenário, parâmetros próprios, perfil humano e o "Você é…" (só o que é próprio do jurado) |
-| `skills/jurado_N/SKILL.md` | skill única de cada jurado (id, name, description, tags, examples) + como avaliar as provas e cuidados próprios |
+| `skills/jurado_N/SKILL.md` | skill única de cada jurado (id, name, description, tags, examples) + como avaliar as provas e cuidados próprios + **traços** (Big Five 1–5, atitudes de jurado com justificativa), voz e "como tende a pensar" |
+| `perfis/vivencias/jurado_N.md` | 12 **vivências** por jurado (84 no total): lembranças fictícias curtas em 1ª pessoa, com temas |
 
-O prompt de cada jurado é montado em `jurado.py` nesta ordem: `regras_gerais` → `regras_jurados` → perfil → skill. O formato da resposta não é repetido em texto: o esquema `Voto` (`schema.py`) o impõe.
+O prompt de cada jurado é montado em `jurado.py` nesta ordem: `regras_gerais` → `regras_jurados` → perfil → skill → lembranças.
+
+**Personas (D1, T3).** Traços e vivências tentam fazer os jurados pensarem como pessoas
+diferentes, já que na linha de base (seção 9) eles votaram quase igual. Regras:
+
+- A legenda da escala 1–5, "traços são tendências, não regras de voto" e o uso das lembranças
+  ficam em `regras_jurados` (iguais para os 7), não nas fichas.
+- O viés de cada jurado pode atuar como tendência; continuam proibidos discriminar e inventar prova.
+- As vivências ficam na coleção `vivencias` do Chroma. Para cada caso, a ferramenta MCP
+  `lembrar` devolve as **2 mais parecidas** daquele jurado (`VIVENCIAS_K`; 0 desliga, para a
+  ablação). Elas entram como "lembranças que o caso trouxe à mente": não são prova, e o jurado
+  cita no máximo uma, só se tiver relação com o caso.
+- Pendente de decisão do grupo: a nota de Ricardo (j3) em `duvida_para_absolver` contradiz o
+  texto; e não há jurado claramente punitivo ou pró-acusação. O formato da resposta não é repetido em texto: o esquema `Voto` (`schema.py`) o impõe.
 
 **Quadro-resumo**
 
@@ -217,13 +232,21 @@ O prompt de cada jurado é montado em `jurado.py` nesta ordem: `regras_gerais` �
 A **comparação entre arquiteturas** (seção 9) usa o cenário A, para que o mesmo modelo seja
 usado nas três. Os cenários B e C são um experimento adicional da arquitetura 3.
 
+**Modelos dos cenários.** O quadro acima mostra os modelos locais usados até a T1. Como o júri
+local levava 4–8 min por caso, os testes passaram para API (seção 10). Proposta em discussão:
+A = 7× `gemini:gemma-4-26b-a4b-it`; B = mistura de Gemma e `modelscope:Qwen/Qwen4-35B-A3B`;
+C a definir.
+
 ---
 
 ## 6. Decisões técnicas justificadas
 
 | Decisão | Por quê |
 |---|---|
-| Modelo local (Ollama) como padrão | sem custo e sem enviar dados a terceiros; provedor trocável em `llm.py` |
+| Modelo local (Ollama) como padrão inicial | sem custo e sem enviar dados a terceiros; provedor trocável em `llm.py` |
+| Testes por API (Gemini, ModelScope) desde 11/12 | na iGPU o júri levava 4–8 min por caso; por API o workflow cai de ~20 s para ~5 s. Os casos são hipotéticos, sem dados reais |
+| **Sem fallback na avaliação** | o modelo de cada jurado é a variável do experimento; em cota estourada, espera e repete o mesmo modelo. Fallback (modelos locais pequenos) só na demo |
+| Só as 2 vivências mais parecidas entram no prompt | contexto menor e lembranças relevantes; todas as 12 diluiriam o caso |
 | Workflow consulta o MCP **antes** do modelo | modelos pequenos são mais estáveis assim do que decidindo chamar a ferramenta |
 | Justificativa **antes** do veredicto no esquema | o modelo raciocina antes de concluir |
 | Certeza em **percentual** (0–100) | leitura direta para o professor; dúvida = 100 − certeza |
@@ -331,8 +354,14 @@ de D1 (mesmo modelo, temperatura 0, vieses neutralizados) e é a base para a abl
 | Cenário | Acerto | Kappa de Fleiss | Votos culpado/inocente | Latência/caso | Memória |
 |---|---|---|---|---|---|
 | A · Homogêneo | 91% (31/34) | 0,95 | 102 / 115 | 206 s | não medida |
-| B · Heterogêneo | | | | | |
+| B · Heterogêneo | _parcial: 13/15 (c01–c15)_ | | | ~278 s | não medida |
 | C · Misto | | | | | |
+
+> Cenário B: rodada **local interrompida** em 11/12/2026 após 15 casos, só no modo
+> incomunicável (qwen3.5:4b, gemma-4-E2B e qwen3.5:9b revezando na iGPU; ~4,6 min por caso).
+> Não vale como resultado final: será refeita por API. Mesmo assim, **7 dos 15 placares foram
+> 4×3** (no cenário A, nenhum), um sinal de que misturar modelos aumenta a divergência
+> ([nota](resultados/20261211-060230/NOTA.md)).
 
 **Primeiro teste (1 caso, qwen3.5:4b, perfis ainda em branco — não vale como resultado):**
 homicídio pelas costas com testemunhas e câmeras → as três votaram culpado. Workflow 13 s e
@@ -373,6 +402,18 @@ integrada, cujo limite é a banda de memória.
 | hf.co/unsloth/GLM-4.7-Flash-GGUF | ~30B / ~3B | Q4_K_M | 18 GB | | | | | |
 | hf.co/unsloth/Qwen3.5-35B-A3B-GGUF | 35B / ~3B | Q4_K_M | ~20 GB | | | | | |
 
+**Modelos por API (escolhidos para os testes)** — duas famílias, ambos MoE com poucos
+parâmetros ativos e gratuitos. A cota conta chamadas, não tokens.
+
+| Modelo | Provedor | Total / ativos | Observações |
+|---|---|---|---|
+| `gemini:gemma-4-26b-a4b-it` | Google AI Studio | 26B / ~4B | 503 intermitente (o cliente repete); o agente busca mais que o gemma4:12b local |
+| `modelscope:Qwen/Qwen4-35B-A3B` | ModelScope (`.ai`) | 35B / ~3B | saída estruturada via `function_calling`; "thinking" desligado; a versão `-FP8` não é servida pela API |
+
+Testados e descartados: GLM-4.7-Flash (ModelScope; 429 constante) e FreeAI `auto/...`
+(roteador que troca de modelo sozinho; só serve para a demo). Reserva local para a demo:
+`qwen3.5:4b` e `gemma-4-E2B`. Não comparamos com o Qwen 35B local, lento demais na iGPU.
+
 ---
 
 ## 11. Deploy e interface
@@ -411,6 +452,10 @@ Pontos para a análise crítica:
 - Cenário A: a diversidade é só de prompt; votos tendem a ser correlacionados (medido pelo kappa).
 - Custo × benefício do júri: ≥ 8× mais chamadas que o workflow.
 - Mascaramento não cobre nomes; detector de injeção é heurístico.
+- APIs gratuitas: cotas por minuto/dia e erros 503 podem atrasar ou travar uma rodada; o
+  provedor pode mudar o modelo servido sem aviso. Os casos enviados são hipotéticos.
+- Personas: traços e vivências escritos pelo grupo podem carregar estereótipos; o júri atual não
+  tem jurado claramente punitivo, o que pode puxar os votos para a absolvição.
 
 ---
 
@@ -422,7 +467,8 @@ _(preencher após a avaliação: qual arquitetura venceu e por quê, qual modelo
 
 ## 14. Instalação e execução
 
-**Pré-requisitos:** Python ≥ 3.11 e [Ollama](https://ollama.com).
+**Pré-requisitos:** Python ≥ 3.11 e [Ollama](https://ollama.com) (embeddings `bge-m3`; os
+modelos de chat podem vir por API, ver abaixo).
 
 ```bash
 ollama pull qwen3.5:4b          # modelo padrão provisório (ver config/juri.yaml)
@@ -430,7 +476,7 @@ ollama pull bge-m3              # embeddings do RAG
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env            # ajuste LLM_MODEL, CENARIO etc.
-python -m rag.ingestao          # cria o índice Chroma (rag/indice/)
+python -m rag.ingestao          # cria o índice Chroma (rag/indice/): fontes legais + vivências
 ```
 
 **Rodar**
@@ -480,6 +526,7 @@ injuria/
   agente.py                               arquitetura 2
   jurado.py  multiagente.py               arquitetura 3 (A2A, juiz-presidente, handoff)
   subir_jurados.py  perfis/  skills/      os 7 jurados (fichas usadas pelo código)
+  perfis/vivencias/                       12 vivências por jurado (coleção `vivencias`)
   revisao.py  memoria.py                  HITL (interrupt) e histórico (a fazer)
   app.py                                  interface Streamlit (a fazer)
   avaliar.py  juiz.py  casos.json         avaliação e LLM-as-judge (a fazer)
@@ -508,8 +555,11 @@ Todos precisam saber explicar tudo. Divisão sugerida:
 | RAG real no MCP (CF, CPP, CP) | [x] |
 | Workflow (com reflexão) e agente | [x] |
 | Júri A2A: juiz-presidente, handoff, modos, cenários de modelo | [x] |
-| Preencher as fichas dos 7 jurados | [ ] |
-| Casos de teste rotulados | [ ] |
+| Personas: traços, voz e vivências dos 7 jurados | [x] |
+| Preencher `docs/FICHAS_JURADOS.md` | [ ] |
+| Casos de teste rotulados (34) | [x] |
+| Modelos por API (Gemini, ModelScope) | [x] |
+| Linha de base do júri (cenário A) | [x] |
 | HITL, memória, avaliação (kappa, LLM-as-judge) | [ ] |
 | Comparação de modelos e cenários | [ ] |
 | Interface e deploy | [ ] |
