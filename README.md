@@ -386,7 +386,7 @@ histórico das sessões.
 
 | Opção | Como | Prós / contras |
 |---|---|---|
-| 1. Streamlit Community Cloud + modelo por API | `LLM_MODEL=groq:<modelo>`, `pip install langchain-groq`, `GROQ_API_KEY` nos secrets | grátis e simples; subir MCP e jurados junto do app não foi testado; limites do Groq (consulta em 03/12/2026, gpt-oss-20b: 30 req/min, 1 mil req/dia, 8 mil tokens/min, 200 mil tokens/dia; o júri gasta ≥ 8 chamadas por caso) |
+| 1. Streamlit Community Cloud + modelo por API | `LLM_MODEL=gemini:<modelo>` (ou `modelscope:`, `groq:`…; ver seção 14), chave nos secrets | grátis e simples; subir MCP e jurados junto do app não foi testado; limites do Groq (consulta em 03/12/2026, gpt-oss-20b: 30 req/min, 1 mil req/dia, 8 mil tokens/min, 200 mil tokens/dia; o júri gasta ≥ 8 chamadas por caso) |
 | 2. Máquina virtual com Docker Compose | Ollama + MCP + 7 jurados + app | modelo local de verdade; precisa de memória para o modelo |
 | Hugging Face Spaces | Docker/Gradio | relatos de que CPU básico passou a exigir plano pago; confirmar antes |
 
@@ -446,8 +446,24 @@ python avaliar.py --reps 3                   # avaliação → resultados/ (a fa
 `CENARIO`, `LLM_THINK`, `MCP_URL`, `JURI_TOKEN`, `MULTI_MODO`, `PARALELO`,
 `USD_POR_MILHAO_TOKENS`, `LIMIAR_CERTEZA`, `MAX_ENTRADA`.
 
-Trocar de provedor: instale o pacote (ex.: `langchain-groq`), defina a chave e mude só
-`LLM_MODEL` (ex.: `groq:<modelo>`). Confira se o provedor aceita `method="json_schema"`.
+**Modelos por API** (`llm.py`): o nome do modelo é `provedor:modelo`, e o mesmo nome vale em
+`LLM_MODEL`, `JUIZ_MODEL` e no campo `modelos:` dos perfis. Provedores registrados (todos
+compatíveis com a API da OpenAI, via `langchain-openai`): `modelscope`, `gemini`, `groq`,
+`openrouter`, `mistral`, `freeai`. A chave de cada um vai **só** no `.env` (fora do git):
+`MODELSCOPE_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`,
+`MISTRAL_API_KEY`, `FREEAI_API_KEY`. Exemplos:
+
+```bash
+LLM_MODEL=gemini:gemma-4-26b-a4b-it python avaliar.py --arq workflow
+LLM_MODEL=modelscope:Qwen/Qwen4-35B-A3B python avaliar.py --arq workflow
+```
+
+- **Sem fallback na avaliação:** trocar de modelo em silêncio invalidaria a comparação. Em
+  429 o cliente espera e repete o mesmo modelo (`API_RETRIES`, padrão 8).
+- ModelScope: endpoint `api-inference.modelscope.ai` (não `.cn`); não aceita `json_schema`,
+  então a saída estruturada usa `function_calling`; o "thinking" do Qwen é desligado.
+- FreeAI `auto/...` é um roteador que escolhe o modelo sozinho: serve para a demo, não para a
+  avaliação.
 
 ---
 
