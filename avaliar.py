@@ -31,7 +31,6 @@ import agente
 import llm
 import multiagente
 import workflow
-from comum import suspeita_injecao
 from obs import execucao
 
 PRECO = float(os.getenv("USD_POR_MILHAO_TOKENS", "0"))

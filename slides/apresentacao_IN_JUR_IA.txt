@@ -1,0 +1,277 @@
+PROJETO FINAL
+IN-JÚR-IA
+Tribunal do júri simulado
+com sete jurados de IA
+Comparação de arquiteturas agênticas aplicadas ao ensino de Direito Penal.
+IA Agêntica 2026.2  •  Integrantes: Cristovão, Ewerton, Gabriel, Olive
+CONSELHO DE SENTENÇA
+1
+2
+3
+4
+5
+6
+7
+7 agentes • 1 caso
+1
+
+IN-JÚR-IA  /  IA AGÊNTICA 2026.2
+O problema que queremos resolver
+Como simular o julgamento por pessoas comuns sem depender de júris presenciais demorados?
+02
+Contexto
+Júris simulados exigem tempo, participantes e organização. Estudantes de Direito não representam necessariamente jurados leigos.
+Proposta
+Receber um caso criminal hipotético e apresentar o julgamento simulado, com votos, justificativas e certeza dos agentes.
+Público-alvo
+Professores de Direito Penal, com uso em discussões sobre provas, teses defensivas e diferentes interpretações.
+Limite: ferramenta didática, não destinada ao julgamento de pessoas reais.
+2
+
+IN-JÚR-IA  /  IA AGÊNTICA 2026.2
+Três arquiteturas, um problema
+O mesmo domínio é investigado com níveis diferentes de autonomia e coordenação.
+03
+01
+Workflow
+Etapas fixas
+Busca e reflexão predefinidas
+workflow.py
+02
+Agente único
+Decide quando buscar
+Utiliza ferramentas dinamicamente
+agente.py
+03
+Multiagente
+Juiz-presidente e sete jurados
+Votação independente via A2A
+multiagente.py
+3
+
+IN-JÚR-IA  /  IA AGÊNTICA 2026.2
+Arquiteturas 1 e 2
+Fluxo controlado versus autonomia na busca por conhecimento.
+04
+WORKFLOW · LangGraph
+Preparar
+Buscar
+MCP / RAG
+Julgar
+Saída estruturada
+Refletir
+Valida citações
+Resultado
+AGENTE ÚNICO · LangChain
+Caso
+Entrada sanitizada
+Agente
+Escolhe a ferramenta e a busca
+MCP
+Consulta fontes
+Voto
+Saída estruturada
+Busca iterativa limitada por MAX_PASSOS; o agente decide quando concluir.
+4
+
+IN-JÚR-IA  /  IA AGÊNTICA 2026.2
+Arquitetura 3 — tribunal multiagente
+O juiz-presidente conduz o julgamento, mas não vota.
+05
+Caso hipotético
+Fatos e versões
+Juiz-presidente
+Triagem + quesitos
+Fora da competência
+Devolução ao professor
+Caso competente
+J1 · 8001
+J2 · 8002
+J3 · 8003
+J4 · 8004
+J5 · 8005
+J6 · 8006
+J7 · 8007
+Sete servidores independentes • comunicação A2A
+Consolidação da votação
+Maioria dos votos • certeza • alertas de revisão
+5
+
+IN-JÚR-IA  /  IA AGÊNTICA 2026.2
+Sete personas, sete formas de analisar
+Perfis fictícios orientam a interpretação, mas não determinam o voto.
+06
+01
+Operário metalúrgico
+Evidências materiais
+02
+Dona de casa
+Contexto humano
+03
+Engenheiro mecânico
+Lógica e causalidade
+04
+Estudante universitário
+Confiabilidade da informação
+05
+Empregada doméstica
+Relações e interesses
+06
+Técnica de enfermagem
+Evidências médicas
+07
+Agricultor aposentado
+Lacunas probatórias
+84
+vivências fictícias
+12 por jurado
+2 recuperadas por caso
+
+Lembranças não são provas.
+6
+
+IN-JÚR-IA  /  IA AGÊNTICA 2026.2
+RAG, MCP e A2A
+Separação entre conhecimento, ferramentas e comunicação dos agentes.
+07
+Fontes legais
+Constituição, CPP e Código Penal
+Vivências
+Memórias fictícias dos jurados
+Chroma + bge-m3
+Indexação e recuperação de trechos relevantes
+Servidor MCP
+buscar_fontes · obter_fonte · lembrar
+Workflow e agente consultam a lei; jurados leigos recebem quesitos e vivências. A2A conecta juiz e jurados.
+7
+
+IN-JÚR-IA  /  IA AGÊNTICA 2026.2
+Segurança e revisão humana
+Mecanismos para limitar manipulação e tornar as saídas verificáveis.
+08
+Entrada
+Sanitização, mascaramento de padrões de dados pessoais e detector heurístico de injeção.
+Execução
+Ferramentas de leitura, limites de passos, autenticação A2A e logs estruturados.
+Saída estruturada
+Pydantic valida o veredicto, a justificativa e a certeza; citações são verificadas quando aplicável.
+Revisão humana
+Sinalização de baixa certeza, divisão, suspeita ou caso fora da competência. Fluxo persistente ainda pendente.
+8
+
+IN-JÚR-IA  /  IA AGÊNTICA 2026.2
+Como avaliamos o sistema
+Casos hipotéticos rotulados pelo grupo antes das execuções.
+09
+34
+casos de teste
+Culpado
+15
+Inocente
+15
+Fora da competência
+4
+Critérios de avaliação
+Acerto
+Veredicto comparado ao rótulo esperado
+Tokens e latência
+Recursos consumidos e tempo por caso
+Custo e formato
+Preço estimado e validade da resposta
+Kappa de Fleiss
+Concordância entre os sete jurados
+9
+
+IN-JÚR-IA  /  IA AGÊNTICA 2026.2
+Resultados históricos — Gemma 4 12B
+Comparação descritiva de duas rodadas registradas no repositório.
+10
+Arquitetura
+Acerto
+n
+Tokens/caso
+Latência
+Workflow
+97%
+30
+2.076
+20,4 s
+Agente único
+100%
+30
+2.746
+18,8 s
+Júri incomunicável
+91%
+34
+19.812
+205,8 s
+Júri com deliberação
+91%
+34
+20.218
+219,9 s
+Atenção: workflow/agente (04/12) e júri (11/12) têm amostras e versões diferentes. Não é ranking definitivo.
+10
+
+IN-JÚR-IA  /  IA AGÊNTICA 2026.2
+O que os resultados revelam
+Mais agentes não significam necessariamente maior acerto.
+11
+0,95 / 0,97
+Kappa de Fleiss no júri incomunicável e no modo com deliberação. Concordância muito alta na linha de base.
+50%
+Acerto do júri na categoria fora da competência. A triagem é um ponto crítico.
+~10×
+O júri levou cerca de dez vezes o tempo médio do workflow nos registros históricos.
+Próximo teste: repetir as três arquiteturas sob condições equivalentes e medir o efeito das novas personas.
+11
+
+IN-JÚR-IA  /  IA AGÊNTICA 2026.2
+Demonstração da aplicação
+Interface Streamlit e serviços de inferência locais ou por API.
+12
+Fluxo sugerido para a demo
+01
+Selecionar um caso hipotético já rotulado.
+02
+Escolher modelo e arquitetura.
+03
+Iniciar MCP e jurados, quando necessário.
+04
+Executar e observar votos, justificativas e placar.
+05
+Discutir o resultado e alertas de revisão.
+COMANDOS
+pip install -r requirements.txt
+
+python -m rag.ingestao
+
+streamlit run app.py
+localhost:8501
+12
+
+IN-JÚR-IA  /  IA AGÊNTICA 2026.2
+Limitações e próximos passos
+O projeto já possui as três arquiteturas, mas a validação ainda está em andamento.
+13
+01  ·  Comparação justa
+Repetir cenários A/B/C com os mesmos casos, modelos e critérios.
+02  ·  Diversidade
+Testar novas personas, vivências e ablações; medir concordância.
+03  ·  Revisão e avaliação
+Concluir histórico, revisão humana persistente e LLM-as-judge.
+04  ·  Entrega
+Validar a aplicação, concluir documentação e publicar o deploy.
+13
+
+IN-JÚR-IA  /  IA AGÊNTICA 2026.2
+Conclusão
+Uma plataforma didática para explorar decisões, autonomia e coordenação de agentes.
+14
+O valor do multiagente está na simulação de perspectivas — não em garantir melhor acerto.
+Aprendizados
+•  Arquiteturas simples podem ser mais eficientes.
+•  A diversidade dos votos precisa ser medida, não presumida.
+•  O professor deve manter a supervisão das simulações.
+14

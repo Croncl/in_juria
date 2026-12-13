@@ -1,0 +1,3 @@
+-r requirements.txt
+pytest
+httpx            # TestClient do Starlette (testes do Agent Card e do token A2A)

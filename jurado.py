@@ -3,6 +3,7 @@
 O modelo depende do CENÁRIO (A homogêneo, B heterogêneo, C misto).
 O Agent Card mostra nome, descrição e skill, NUNCA o prompt nem o modelo.
 Uso: JURADO=jurado_1 python jurado.py   (ou python subir_jurados.py para os 7)"""
+import hmac
 import json
 import os
 from pathlib import Path
@@ -110,7 +111,8 @@ class Executor(AgentExecutor):
 class Autenticacao(BaseHTTPMiddleware):
     """O card é público; enviar mensagens exige o token compartilhado com o orquestrador."""
     async def dispatch(self, request, call_next):
-        if request.method == "POST" and request.headers.get("authorization") != f"Bearer {TOKEN}":
+        enviado = request.headers.get("authorization", "")
+        if request.method == "POST" and not hmac.compare_digest(enviado, f"Bearer {TOKEN}"):
             return JSONResponse({"error": "não autorizado"}, status_code=401)
         return await call_next(request)
 

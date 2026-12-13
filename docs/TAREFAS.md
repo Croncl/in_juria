@@ -1,21 +1,21 @@
 # Próximos passos e divisão de tarefas
 
-> Situação em 11/12/2026. Os papéis P1–P5 seguem a divisão da seção 16 do README.
-> Cada tarefa diz o que entregar, onde e quando está pronta. Marque `[x]` ao concluir e
-> abra um branch por tarefa (`feat/<nome-curto>`).
+> Situação em 12/12/2026. Os papéis P1–P5 seguem a divisão da seção 16 do README
+> (grupo: Cristovão, Ewerton, Gabriel e Olive). Cada tarefa diz o que entregar, onde e quando
+> está pronta. Marque `[x]` ao concluir e abra um branch por tarefa (`feat/<nome-curto>`).
 
 ## Onde estamos
 
 | Pronto | Falta |
 |---|---|
-| RAG (CF, CPP, CP) + servidor MCP | interface (`app.py`) e deploy |
-| Arquiteturas 1 (workflow) e 2 (agente), medidas com gemma4:12b nos 34 casos | cenários B e C do júri (T2), agora por API |
-| Arquitetura 3 (júri) medida no cenário A: 97%, kappa 0,95 (T1) | testar as personas novas (`feat/personas`) e a ablação (T3) |
-| Modelos por API: ModelScope, Gemini e outros (`feat/apis`) | validar agente e júri por API |
-| Júri A2A: juiz-presidente, handoff, modos incomunicável e deliberação | revisão humana (`revisao.py`) e histórico (`memoria.py`) |
-| Perfis e skills dos 7 jurados (merge do `feat/jurados`) | LLM-as-judge (`juiz.py`) |
-| 34 casos rotulados em `casos.json` | tabela de modelos (seção 10), falhas, conclusões, slides |
-| Kappa de Fleiss em `avaliar.py` | fichas completas em `docs/FICHAS_JURADOS.md` |
+| RAG (CF, CPP, CP) + servidor MCP (`buscar_fontes`, `obter_fonte`, `lembrar`) | deploy com link (T7) |
+| Rodada por API (Qwen4-35B-A3B, 12/12): workflow 97% e agente 100% (30 casos); júri 91% até o c22 ([parcial](../resultados/20261212-205602/resumo.md), cota esgotada) | terminar o júri (c23–c34) e `juri_delib`; cenários B e C por API (T2) |
+| Júri A2A: juiz-presidente (modelo próprio, quesitos e explicação em código), handoff, 2 modos | revisão humana (`revisao.py`, `interrupt()`) e histórico (`memoria.py`) (T6) |
+| Jurados leigos com traços + 84 vivências (busca híbrida) | ablação das personas e decisões sobre Ricardo e diversidade (T3) |
+| Guardrails de injeção em 4 camadas (8/8 nos casos de injeção com qwen3.5:4b) | LLM-as-judge (`juiz.py`) (T5) |
+| Interface Streamlit (`app.py`): julgar ao vivo e página dos jurados | casos estruturados e pares contrafactuais (T4) |
+| 34 casos rotulados; `avaliar.py` com kappa; `avaliar_triagem.py` | tabela de modelos locais (seção 10) (T8) |
+| 52 testes automatizados (`tests/`, pytest) | fichas em `docs/FICHAS_JURADOS.md`, PDF dos slides, plano da demo (T9) |
 
 ## Decisões que o grupo precisa tomar primeiro
 
@@ -152,14 +152,28 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
 ### T9 · Documentação e apresentação — todos, coordenado por P5
 - [ ] `docs/FICHAS_JURADOS.md`: ainda há 66 campos `[ ]`; copiar das fichas em `perfis/`.
 - [ ] `config/juri.yaml`: confirmar ou remover as marcas `[ ]`.
-- [ ] README: nomes do grupo, link do app, seções 12 (falhas) e 13 (conclusões).
-- [ ] Slides em `slides/apresentacao.pdf`.
+- [x] README: nomes do grupo (12/12).
+- [ ] README: link do app; revisar as seções 12 (falhas) e 13 (conclusões) depois do B por API.
+- [x] Deck de slides (13/12, 14 slides, artifact "IN-JÚR-IA — apresentação do projeto final"), no visual da
+  interface; rascunho em `slides/apresentacao_IN_JUR_IA.txt`. [ ] Exportar para `slides/apresentacao.pdf`.
 - [ ] **Demonstração ao vivo** (o README exige o app em deploy funcionando no dia). Falta
   decidir: quais casos mostrar (o grupo escolhe; não precisam ser os da avaliação), quem
   conduz e em quanto tempo. Atenção: na iGPU local o júri leva ~3,6 min por caso. Ter um
   caso já rodado e um plano B (gravação ou resultado salvo) caso o link ou o modelo falhe.
 - [ ] Validar o tema com o professor da disciplina.
 - Lembrete: **todos** precisam saber explicar o projeto, o código, a arquitetura e os resultados.
+
+### T11 · Verificação geral (12/12/2026)
+- [x] `tests/` com 52 testes determinísticos (`python -m pytest -q tests`, ~10 s, sem modelo,
+  MCP nem GPU): detector de injeção (casos + 6 variantes novas + falsos positivos),
+  neutralização, PII, delimitador, limites, quesitos (CPP-483), explicação leiga, placar,
+  kappa, integridade dos casos e das fontes, cenários A/B/C, Agent Card sem prompt/modelo,
+  token A2A e busca das vivências.
+- [x] Análise estática (`ruff --select F,E9,B`): sem erros; import sem uso removido.
+- [x] Token A2A comparado em tempo constante (`hmac.compare_digest`).
+- [x] Teste ponta a ponta local (gemma4:12b): workflow, agente e júri no c01 e handoff no c34.
+- [x] `.env.example` com todas as variáveis que o código lê.
+- [ ] `JURI_TOKEN` padrão é `troque-este-token`: definir um valor próprio no `.env` antes do deploy.
 
 ### T10 · Modelos por API — P3 (branch `feat/apis`)
 - [x] `llm.py`: nome do modelo `provedor:modelo` (ModelScope, Gemini, Groq, OpenRouter,

@@ -5,3 +5,10 @@ logs/
 rag/indice/
 *.sqlite
 baixar_modelos.log
+
+# Cognoia local files (rebuildable cache, local trust store)
+.cognoia/structure.db
+.cognoia/structure.db-wal
+.cognoia/structure.db-shm
+.cognoia/trust.json
+.cognoia/session_state.json

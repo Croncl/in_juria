@@ -1,0 +1,9 @@
+{
+  "arq": "workflow,agente,juri",
+  "modelos": "ollama:gemma4:12b",
+  "reps": 1,
+  "casos": "casos.json",
+  "ids": "c01,c34",
+  "categorias": "",
+  "cenario": "A"
+}
