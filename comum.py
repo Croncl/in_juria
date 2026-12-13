@@ -130,7 +130,9 @@ def mensagens(caso: str, evid: str, perfil: str = "", extra: str = ""):
     return [{"role": "system", "content": sistema}, {"role": "user", "content": user}]
 
 
-_JSON_RECUSADO = re.compile(r"Failed to generate JSON|did not call a tool")
+# Groq usa as duas redações ("generate" e "validate"); só a primeira era reconhecida, e a
+# recusa derrubava o jurado em vez de virar nova tentativa (13/12/2026).
+_JSON_RECUSADO = re.compile(r"Failed to (generate|validate) JSON|did not call a tool")
 
 
 def _tokens(msg) -> int:
