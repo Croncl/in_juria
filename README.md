@@ -18,6 +18,28 @@ O IN-JÚR-IA permite que professores de Direito Penal apresentem casos fictício
 
 A base possui 34 casos rotulados: 15 culpados, 15 inocentes e 4 fora da competência do júri. Nos 30 casos comuns das rodadas históricas com `ollama:gemma4:12b`, workflow e júri acertaram 29/30 e o agente 30/30. O júri consumiu aproximadamente dez vezes os tokens do workflow. Essas rodadas não foram simultâneas e antecedem a versão com jurados leigos, portanto não determinam a arquitetura final de deploy. A implementação atual também não fornece as mesmas ferramentas e o mesmo contexto a todas as arquiteturas; isso precisa ser explicitado e controlado na avaliação final.
 
+## Como rodar (rápido)
+
+Uma vez só (precisa de Python 3.11+ e do [Ollama](https://ollama.com) instalado e aberto):
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+ollama pull bge-m3
+python -m rag.ingestao
+```
+
+Depois, para usar:
+
+```bash
+source .venv/bin/activate
+streamlit run app.py                                              # só no seu PC: http://localhost:8501
+bash deploy/link_publico.sh outing-manifesto-bunny.ngrok-free.dev   # ou: link público (precisa do ngrok configurado)
+```
+
+Na barra lateral da interface: **1)** escolha o modelo (ex.: `groq:openai/gpt-oss-20b`) e cole a chave da API (não é salva); **2)** clique em **Subir** ao lado de MCP; **3)** para o júri, deixe o cenário **A** e clique em **Subir jurados**. Depois escolha o caso e a arquitetura e clique em **⚖️ Julgar**. Detalhes e Windows na [seção 14](#14-instalação-e-execução). Resumo do projeto para apresentar: [docs/RESUMO_PARA_O_GRUPO.md](docs/RESUMO_PARA_O_GRUPO.md).
+
 ## Sumário
 
 1. [O projeto final (enunciado e requisitos)](#1-o-projeto-final-enunciado-e-requisitos)
