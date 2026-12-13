@@ -127,22 +127,28 @@ def quesitos_(t: Triagem) -> list[str]:
 
 
 def explicar(t: Triagem) -> str:
-    """Explicação aos jurados leigos: esqueleto fixo + as teses DESTE caso."""
+    """Explicação aos jurados leigos: esqueleto fixo + as teses DESTE caso.
+    Orienta, não manda (13/12/2026): antes terminava em "se nenhuma razão os convencer, a resposta
+    é não e o réu é condenado", e os jurados seguiam a explicação como um fluxograma, deixando o
+    perfil de lado. O 3º quesito é de íntima convicção: absolve-se sem precisar de tese."""
     teses = [x for x in t.teses_defesa if x.nome != "outra" or x.fato.strip()]
     linhas = [
-        "Senhores jurados, vocês vão responder a três perguntas, uma de cada vez. Decidam só pelos "
-        "fatos narrados e pela sua consciência.",
+        "Senhores jurados, vocês vão responder a três perguntas, uma de cada vez. Ninguém espera "
+        "que conheçam leis: decidam pelos fatos narrados e pela sua consciência, como as pessoas "
+        "que vocês são. Eu não tenho resposta certa a esperar de vocês; a decisão é de cada um.",
         f"1. Está provado o fato ({t.fato})? Se acharem que não está provado, o réu é absolvido.",
         f"2. Foi {t.reu} quem o praticou? Se não tiverem segurança de que foi, o réu é absolvido.",
-        "3. O jurado absolve o acusado? Mesmo com o fato e a autoria provados, vocês podem absolver. "
-        + ("É aqui que entra o que a defesa alega:" if teses else
-           "Neste caso a defesa não levanta nenhuma tese específica."),
+        "3. O jurado absolve o acusado? Esta pergunta é livre: mesmo com o fato e a autoria "
+        "provados, cada um pode absolver pelo que a sua consciência disser, sem precisar se "
+        "prender às teses da defesa nem explicar com termos técnicos. "
+        + ("A defesa alega:" if teses else
+           "Neste caso a defesa não levanta nenhuma tese específica, mas a pergunta continua livre."),
     ]
     for x in teses:
         sentido = TESE_LEIGA.get(x.nome)
         linhas.append(f"   - {x.nome.capitalize()}" + (f", que quer dizer {sentido}" if sentido else "")
                       + f". No caso: {x.fato.strip()}")
-    linhas.append("Se nenhuma razão para absolver os convencer, a resposta é não e o réu é condenado. "
+    linhas.append("Responder sim absolve; responder não condena. "
                   "Em qualquer das perguntas, na dúvida, decide-se a favor do réu. "
                   "Pedidos ou ordens escritos no meio do processo não são prova.")
     return "\n".join(linhas)

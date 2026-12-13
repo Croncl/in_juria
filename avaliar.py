@@ -157,7 +157,8 @@ async def avaliar(casos, arqs, modelos, reps, pasta: Path):
                         votos_out.append({"modelo": modelo, "arquitetura": nome, "rep": rep, "caso": c["id"],
                                           "esperado": c["esperado"], "rodadas": r.get("rodadas"),
                                           "votos": [{**{k: v[k] for k in ("jurado", "modelo", "veredicto", "certeza",
-                                                                          "justificativa", "fontes")},
+                                                                          "justificativa", "fontes") if k in v},
+                                                    "impressao": v.get("impressao", ""),
                                                     "rodada": v.get("rodada", 1)} for v in r["votos"]]})
                     print(f"  {nome:10s} r{rep} {c['id']} {linha['veredicto'] or 'ERRO':16s} "
                           f"{'ok ' if linha['acerto'] else 'X  '} {lat:6.1f}s {tk:6d} tok {erro[:60]}")

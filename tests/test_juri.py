@@ -83,3 +83,14 @@ def test_kappa_valor_conhecido():
     p_c = 13 / 21
     p_e = p_c ** 2 + (1 - p_c) ** 2
     assert k == pytest.approx((p_bar - p_e) / (1 - p_e))
+
+
+def test_explicacao_orienta_sem_mandar_condenar():
+    e = m.explicar(m.limpar(triagem()))
+    assert "o réu é condenado" not in e and "pergunta é livre" in e
+
+
+def test_voto_do_jurado_traz_impressao_antes_do_veredicto():
+    from schema import VotoJurado
+    campos = list(VotoJurado.model_fields)
+    assert campos.index("impressao") < campos.index("justificativa") < campos.index("veredicto")

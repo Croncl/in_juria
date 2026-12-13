@@ -13,7 +13,12 @@ class Voto(BaseModel):
 class VotoJurado(BaseModel):
     """Voto de um jurado LEIGO (arquitetura 3): decide pelos fatos, pela explicação do
     juiz-presidente e pela própria consciência (íntima convicção), sem artigos de lei."""
-    justificativa: str = Field(description="no máximo três frases, em linguagem simples, apoiadas nos fatos do caso")
+    # impressão ANTES da justificativa e do veredicto (13/12/2026): obriga o perfil a entrar no
+    # raciocínio; só com "fatos", os 7 jurados davam a mesma justificativa técnica.
+    impressao: str = Field(description="uma ou duas frases, em primeira pessoa: o que neste caso mais mexeu "
+                                       "com você como pessoa (sua história, seus valores, um sentimento)")
+    justificativa: str = Field(description="no máximo três frases, em linguagem simples: por que você vota "
+                                           "assim, juntando os fatos e a sua impressão")
     veredicto: Literal["culpado", "inocente"]
     certeza: int = Field(ge=0, le=100, description="percentual de certeza no veredicto (0 a 100); a dúvida é 100 - certeza")
 

@@ -415,6 +415,8 @@ class PalcoJuri:
                 return
             st.markdown(selo(v["veredicto"]))
             certeza(v["certeza"])
+            if v.get("impressao"):
+                st.markdown(f"*“{v['impressao']}”*")
             st.write(v["justificativa"])
             with st.expander("Lembranças"):
                 for l in v.get("lembrancas", []) or ["(nenhuma)"]:
