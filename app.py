@@ -147,6 +147,30 @@ def modelo_do_jurado(nome: str, cenario: str, modelo_a: str) -> str:
 
 
 # ================================================================ barra lateral
+def chaves_da_sessao(sb, modelo: str) -> dict:
+    """Chave da API digitada na interface. Fica só em st.session_state (memória desta aba do
+    navegador): não vai para o .env, o disco, os logs nem os.environ (compartilhado entre os
+    visitantes do deploy). Vale para workflow, agente, juiz-presidente e, no cabeçalho de cada
+    pedido A2A, para os jurados. Sem ela, vale a chave do .env, se houver."""
+    api = llm.APIS.get(modelo.partition(":")[0])
+    if not api:
+        return {}
+    guardadas = st.session_state.setdefault("chaves_api", {})
+    no_env = bool(os.getenv(api["env"], "").strip())
+    digitada = sb.text_input(f"Chave da API ({api['env']})", value=guardadas.get(api["env"], ""),
+                             type="password", placeholder="usando a do servidor" if no_env else "cole aqui",
+                             help="Fica só nesta aba do navegador, enquanto ela estiver aberta. "
+                                  "Não é salva no projeto nem em disco.")
+    guardadas[api["env"]] = digitada.strip()
+    if api.get("url_env"):
+        guardadas[api["url_env"]] = sb.text_input(
+            f"URL da API ({api['url_env']})", value=guardadas.get(api["url_env"], ""),
+            placeholder="https://.../v1").strip()
+    if not guardadas[api["env"]] and not no_env:
+        sb.warning("Informe a chave da API para usar este modelo.")
+    return {k: v for k, v in guardadas.items() if v}
+
+
 def barra_lateral() -> dict:
     sb = st.sidebar
     sb.title("⚖️ IN-JÚR-IA")
@@ -158,10 +182,8 @@ def barra_lateral() -> dict:
     modelo = sb.selectbox("Juiz-presidente, workflow e agente (e os 7 jurados no cenário A)",
                           opcoes, index=opcoes.index(padrao), accept_new_options=True,
                           help="formato provedor:modelo (ex.: groq:openai/gpt-oss-20b); digite outro "
-                               "se quiser. Chaves das APIs no .env (ver .env.example)")
-    api = llm.APIS.get(modelo.partition(":")[0])
-    if api and not os.getenv(api["env"], "").strip():
-        sb.warning(f"Falta `{api['env']}` no .env para usar este modelo (reinicie a interface depois).")
+                               "se quiser. Provedores: " + ", ".join(["ollama", *llm.APIS]))
+    chaves = chaves_da_sessao(sb, modelo)
     llm.LLM = modelo                      # get_model() lê llm.LLM a cada chamada
     local = modelo.startswith("ollama:")
     if JUIZ_FIXO and JUIZ_FIXO != modelo:
@@ -216,7 +238,7 @@ def barra_lateral() -> dict:
         st.rerun()
     with sb:
         andamento_lateral()
-    return {"modelo": modelo, "mcp": mcp_ok, "jurados": no_ar, "divergente": divergente,
+    return {"modelo": modelo, "chaves": chaves, "mcp": mcp_ok, "jurados": no_ar, "divergente": divergente,
             "cenario": (cfg or {}).get("cenario", cenario)}
 
 
@@ -429,6 +451,7 @@ class Julgamento:
     esperado: str | None
     cenario: str
     modelo: str
+    chaves: dict = field(default_factory=dict, repr=False)   # da sessão; nunca exibidas
     eventos: list = field(default_factory=list)
     resultado: dict | None = None
     erro: str = ""
@@ -440,6 +463,7 @@ class Julgamento:
         threading.Thread(target=self._rodar, daemon=True).start()
 
     def _rodar(self):
+        llm.CHAVES_SESSAO.set(self.chaves)    # thread própria: as chaves valem só para ela
         try:
             if self.arq == "juri":
                 self.resultado = asyncio.run(multiagente.rodar(
@@ -536,7 +560,8 @@ def pagina_julgar(amb: dict):
                  disabled=bool(faltando) or bloqueado or rodando or not texto.strip(),
                  help="um julgamento por vez" if rodando else None):
         j = Julgamento(arq, modo, texto, caso_ref["id"] if caso_ref else "caso novo",
-                       caso_ref["esperado"] if caso_ref else None, amb["cenario"], amb["modelo"])
+                       caso_ref["esperado"] if caso_ref else None, amb["cenario"], amb["modelo"],
+                       chaves=amb["chaves"])
         st.session_state["julgamento"] = j
         j.iniciar()
         st.rerun()          # redesenha já com o botão bloqueado e o andamento na barra lateral

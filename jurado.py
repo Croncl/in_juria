@@ -20,9 +20,11 @@ from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 from comum import bloco_caso, chamar_mcp, decidir, sanitizar
-from llm import CENARIO, LLM, config
+from llm import APIS, CABECALHO_CHAVES, CENARIO, CHAVES_SESSAO, LLM, config
 from obs import etapa, registrar
 from schema import VotoJurado
+
+VARS_CHAVES = {v for a in APIS.values() for v in (a["env"], a.get("url_env")) if v}
 
 RAIZ = Path(__file__).parent
 TOKEN = os.getenv("JURI_TOKEN", "troque-este-token")
@@ -114,7 +116,18 @@ class Autenticacao(BaseHTTPMiddleware):
         enviado = request.headers.get("authorization", "")
         if request.method == "POST" and not hmac.compare_digest(enviado, f"Bearer {TOKEN}"):
             return JSONResponse({"error": "não autorizado"}, status_code=401)
-        return await call_next(request)
+        # Chaves de API da sessão de quem pediu (só depois do token): valem para este pedido.
+        chaves = {}
+        try:
+            recebidas = json.loads(request.headers.get(CABECALHO_CHAVES) or "{}")
+            chaves = {k: str(v) for k, v in recebidas.items() if k in VARS_CHAVES}
+        except (ValueError, AttributeError):
+            pass
+        marca = CHAVES_SESSAO.set(chaves)
+        try:
+            return await call_next(request)
+        finally:
+            CHAVES_SESSAO.reset(marca)
 
 
 def criar_app(cfg: dict, host: str = "127.0.0.1"):

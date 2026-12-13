@@ -2,6 +2,7 @@
 (ou modelo_padrao em config/juri.yaml)."""
 import asyncio
 import os
+from contextvars import ContextVar
 import tempfile
 from contextlib import asynccontextmanager
 from functools import lru_cache
@@ -42,6 +43,18 @@ APIS = {
 }
 
 
+# Chaves digitadas na interface: valem só para o julgamento em curso (um ContextVar por
+# thread/tarefa), nunca vão para o disco nem para os.environ, que é compartilhado entre os
+# visitantes do deploy. Ex.: {"GROQ_API_KEY": "...", "COMPAT_API_URL": "..."}.
+# Vazio: vale o .env. Os jurados A2A recebem as mesmas chaves no cabeçalho de cada pedido.
+CHAVES_SESSAO: ContextVar[dict] = ContextVar("chaves_sessao", default={})
+CABECALHO_CHAVES = "X-Injuria-Chaves"
+
+
+def _segredo(var: str) -> str:
+    return (CHAVES_SESSAO.get().get(var) or os.getenv(var, "")).strip()
+
+
 @lru_cache(maxsize=1)
 def config() -> dict:
     return yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))
@@ -71,12 +84,12 @@ def get_model(nome: str | None = None, geracao: dict | None = None):
     provedor, _, modelo = nome.partition(":")
     if provedor in APIS:
         api = APIS[provedor]
-        chave = os.getenv(api["env"], "").strip()
+        chave = _segredo(api["env"])
         if not chave:
-            raise RuntimeError(f"{nome}: defina {api['env']} no .env")
-        url = api.get("url") or os.getenv(api["url_env"], "").strip()
+            raise RuntimeError(f"{nome}: informe {api['env']} na barra lateral ou no .env")
+        url = api.get("url") or _segredo(api["url_env"])
         if not url:
-            raise RuntimeError(f"{nome}: defina {api['url_env']} no .env")
+            raise RuntimeError(f"{nome}: informe {api['url_env']} na barra lateral ou no .env")
         extra = {"extra_body": api["extra_body"]} if api.get("extra_body") else {}
         return init_chat_model(modelo, model_provider="openai", base_url=url, api_key=chave,
                                max_retries=int(os.getenv("API_RETRIES", "8")), timeout=180,

@@ -19,7 +19,7 @@ from collections import Counter
 from uuid import uuid4
 import requests
 from comum import bloco_caso, precisa_humano, sanitizar, suspeita_injecao, tem_dado_pessoal
-from llm import LLM, config, descarregar, estruturado, get_model, invocar
+from llm import CABECALHO_CHAVES, CHAVES_SESSAO, LLM, config, descarregar, estruturado, get_model, invocar
 from obs import etapa
 from rag.vivencias_busca import vocabulario
 from schema import Triagem
@@ -42,8 +42,10 @@ def perguntar(c: dict, texto: str) -> dict:
     body = {"jsonrpc": "2.0", "id": str(uuid4()), "method": "SendMessage",
             "params": {"message": {"messageId": str(uuid4()), "role": "ROLE_USER",
                                    "parts": [{"text": texto}]}}}
-    r = requests.post(c["supportedInterfaces"][0]["url"], json=body, timeout=900,
-                      headers={"A2A-Version": "1.0", "Authorization": f"Bearer {TOKEN}"})
+    headers = {"A2A-Version": "1.0", "Authorization": f"Bearer {TOKEN}"}
+    if CHAVES_SESSAO.get():    # chaves digitadas na interface: só neste pedido, nada fica no jurado
+        headers[CABECALHO_CHAVES] = json.dumps(CHAVES_SESSAO.get())
+    r = requests.post(c["supportedInterfaces"][0]["url"], json=body, timeout=900, headers=headers)
     r.raise_for_status()
     r = r.json()
     if "error" in r:
