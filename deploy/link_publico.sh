@@ -4,13 +4,13 @@
 # Antes, uma vez: conta em dashboard.ngrok.com, ngrok instalado e
 #   ngrok config add-authtoken <SEU_TOKEN>     (fica em ~/.config/ngrok, fora do projeto)
 #
-# Uso:  bash deploy/link_publico.sh <seu-dominio>.ngrok-free.app
+# Uso:  bash deploy/link_publico.sh <seu-dominio>.ngrok-free.dev (ou .app)
 #
 # A interface sobe SEM as chaves de API do .env (variáveis vazias: o .env não as sobrescreve):
 # cada visitante cola a própria chave na barra lateral, e ninguém gasta a cota do grupo.
 # Só a interface é exposta; MCP, jurados A2A e Ollama ficam em 127.0.0.1. Ctrl+C encerra tudo.
 set -euo pipefail
-DOMINIO="${1:?uso: bash deploy/link_publico.sh <seu-dominio>.ngrok-free.app}"
+DOMINIO="${1:?uso: bash deploy/link_publico.sh <seu-dominio>.ngrok-free.dev (ou .app)}"
 cd "$(dirname "$0")/.."
 command -v ngrok > /dev/null || { echo "ngrok não instalado (ver README, seção 11)"; exit 1; }
 PY=python; [ -x .venv/bin/python ] && PY=.venv/bin/python

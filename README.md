@@ -618,8 +618,8 @@ subir a interface com as variáveis de chave vazias (ex.: `GROQ_API_KEY= streaml
 | Jurados A2A | 8001–8007 |
 | Ollama | 11434 |
 
-- URL pública (temporária, túnel Cloudflare a partir do PC de um integrante; funciona com o PC ligado): https://clothing-forever-publishers-grant.trycloudflare.com
-- Link fixo: pendente. Com ngrok (grátis, um domínio estático por conta): instalar o ngrok, `ngrok config add-authtoken <token>` (fica em `~/.config/ngrok`, fora do projeto) e `bash deploy/link_publico.sh <dominio>.ngrok-free.app`, que sobe a interface sem as chaves do `.env` e o túnel.
+- URL pública (link fixo, ngrok a partir do PC de um integrante; funciona com o PC ligado e o script rodando): https://outing-manifesto-bunny.ngrok-free.dev
+- Como subir: instalar o ngrok, `ngrok config add-authtoken <token>` uma vez (fica em `~/.config/ngrok`, fora do projeto) e `bash deploy/link_publico.sh outing-manifesto-bunny.ngrok-free.dev`, que sobe a interface sem as chaves do `.env` e o túnel. Ctrl+C encerra.
 - Arquitetura publicada: as três ficam disponíveis na interface; a escolha recomendada depende da comparação controlada (seção 9).
 
 **Roteiro da demo (proposta, ~5 min):**
