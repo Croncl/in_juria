@@ -721,7 +721,7 @@ da apresentação. **Escolha do deploy:** júri multiagente (seção 9.3).
 
 ## 12. Casos de falha e análise crítica
 
-Registro das falhas observadas (preencher durante a avaliação):
+Registro das falhas observadas nas avaliações:
 
 | Caso | Arquitetura / modelo | O que aconteceu | Causa provável | Mitigação |
 |---|---|---|---|---|
