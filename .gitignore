@@ -2,7 +2,6 @@
 __pycache__/
 .env
 logs/
-rag/indice/
 *.sqlite
 baixar_modelos.log
 
