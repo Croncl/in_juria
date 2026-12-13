@@ -28,6 +28,7 @@ import llm           # noqa: E402
 import multiagente   # noqa: E402
 import workflow      # noqa: E402
 
+JUIZ_FIXO = multiagente.JUIZ_PRESIDENTE_MODEL     # modelo fixo do juiz-presidente (YAML ou .env)
 MODELOS = ["modelscope:Qwen/Qwen4-35B-A3B", "ollama:gpt-oss:20b", "ollama:qwen3.5:4b",
            "ollama:gemma4:12b", "groq:openai/gpt-oss-20b", "gemini:gemma-4-26b-a4b-it"]
 PORTA_MCP = 8100
@@ -152,10 +153,22 @@ def barra_lateral() -> dict:
     sb.caption("Tribunal do júri simulado com agentes de IA. **Só casos hipotéticos.**")
 
     sb.subheader("Modelo")
+    padrao = os.getenv("LLM_MODEL") or llm.config()["modelo_padrao"]     # o do .env vem selecionado
+    opcoes = MODELOS if padrao in MODELOS else [padrao, *MODELOS]
     modelo = sb.selectbox("Juiz-presidente, workflow e agente (e os 7 jurados no cenário A)",
-                          MODELOS, accept_new_options=True, help="formato provedor:modelo; ver llm.py")
+                          opcoes, index=opcoes.index(padrao), accept_new_options=True,
+                          help="formato provedor:modelo (ex.: groq:openai/gpt-oss-20b); digite outro "
+                               "se quiser. Chaves das APIs no .env (ver .env.example)")
+    api = llm.APIS.get(modelo.partition(":")[0])
+    if api and not os.getenv(api["env"], "").strip():
+        sb.warning(f"Falta `{api['env']}` no .env para usar este modelo (reinicie a interface depois).")
     llm.LLM = modelo                      # get_model() lê llm.LLM a cada chamada
     local = modelo.startswith("ollama:")
+    if JUIZ_FIXO and JUIZ_FIXO != modelo:
+        mesmo = sb.toggle("Juiz-presidente neste mesmo modelo", value=not local,
+                          help=f"Desligado: o juiz-presidente usa `{JUIZ_FIXO}` (config/juri.yaml ou "
+                               "JUIZ_PRESIDENTE_MODEL). Ligue se esse modelo não estiver disponível.")
+        multiagente.JUIZ_PRESIDENTE_MODEL = None if mesmo else JUIZ_FIXO
     paralelo = sb.toggle("Jurados em paralelo", value=not local,
                          help="Por API, os 7 votam ao mesmo tempo. Com um modelo local, em série (uma GPU).")
     multiagente.PARALELO = paralelo

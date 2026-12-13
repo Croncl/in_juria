@@ -36,6 +36,9 @@ APIS = {
     # "auto/...": roteador que escolhe o modelo por conta própria; serve para a demo, não para
     # a avaliação (o modelo que respondeu pode mudar de uma chamada para outra).
     "freeai": {"url": "https://www.freeai.com/api/v1", "env": "FREEAI_API_KEY"},
+    # Qualquer outra API compatível com OpenAI, sem mexer no código: "compat:<modelo>" com
+    # COMPAT_API_URL (ex.: https://api.together.xyz/v1) e COMPAT_API_KEY no .env.
+    "compat": {"url_env": "COMPAT_API_URL", "env": "COMPAT_API_KEY"},
 }
 
 
@@ -71,8 +74,11 @@ def get_model(nome: str | None = None, geracao: dict | None = None):
         chave = os.getenv(api["env"], "").strip()
         if not chave:
             raise RuntimeError(f"{nome}: defina {api['env']} no .env")
+        url = api.get("url") or os.getenv(api["url_env"], "").strip()
+        if not url:
+            raise RuntimeError(f"{nome}: defina {api['url_env']} no .env")
         extra = {"extra_body": api["extra_body"]} if api.get("extra_body") else {}
-        return init_chat_model(modelo, model_provider="openai", base_url=api["url"], api_key=chave,
+        return init_chat_model(modelo, model_provider="openai", base_url=url, api_key=chave,
                                max_retries=int(os.getenv("API_RETRIES", "8")), timeout=180,
                                **extra, **_params(nome, geracao))
     return init_chat_model(nome, **_params(nome, geracao))

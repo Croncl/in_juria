@@ -770,7 +770,7 @@ Os resultados são gravados em `resultados/<data-hora>/`: `config.json`, `result
 
 ### Configuração e modelos por API
 
-`llm.py` aceita nomes `provedor:modelo`. Provedores registrados: `modelscope`, `gemini`, `groq`, `openrouter`, `mistral` e `freeai`. As respectivas variáveis de chave constam em `.env.example`. Disponibilidade, cotas e preços precisam ser verificados no ambiente de execução. Não inclua credenciais reais no repositório, slides ou logs.
+`llm.py` aceita nomes `provedor:modelo`. Provedores registrados: `modelscope`, `gemini`, `groq`, `openrouter`, `mistral`, `freeai` e `compat` (qualquer API compatível com OpenAI, com `COMPAT_API_URL` e `COMPAT_API_KEY`). O `.env.example` traz receitas prontas para descomentar (ex.: Groq). Na interface, o modelo do `.env` vem selecionado, a barra lateral avisa se falta a chave e o juiz-presidente pode usar o mesmo modelo escolhido (útil sem o gemma4:12b local). Disponibilidade, cotas e preços precisam ser verificados no ambiente de execução. Não inclua credenciais reais no repositório, slides ou logs.
 
 | Variável | Função |
 |---|---|

@@ -160,7 +160,7 @@ Estas decisões mudam as tarefas T3 e T4. Combinar no próximo encontro.
   decidir: quais casos mostrar (o grupo escolhe; não precisam ser os da avaliação), quem
   conduz e em quanto tempo. Atenção: na iGPU local o júri leva ~3,6 min por caso. Ter um
   caso já rodado e um plano B (gravação ou resultado salvo) caso o link ou o modelo falhe.
-- [ ] Validar o tema com o professor da disciplina.
+- [x] Validar o tema com o professor da disciplina.
 - Lembrete: **todos** precisam saber explicar o projeto, o código, a arquitetura e os resultados.
 
 ### T11 · Verificação geral (12/12/2026)
