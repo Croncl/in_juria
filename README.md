@@ -64,7 +64,7 @@ e análise crítica, com as decisões técnicas justificadas.
 | Código das 3 arquiteturas | este repositório | funcionando; 52 testes automatizados (`tests/`) |
 | README como relatório técnico (não só instalação) | este arquivo | em andamento |
 | Fichas dos 7 jurados | [docs/FICHAS_JURADOS.md](docs/FICHAS_JURADOS.md) | a preencher pelo grupo |
-| Slides em PDF | `slides/apresentacao.pdf` | deck pronto; falta exportar o PDF |
+| Slides em PDF | `slides/apresentacao.pdf` | ok (14 slides) |
 | Aplicação em deploy, com link neste README, funcionando no dia da apresentação (demo ao vivo) | seção 11 | a fazer |
 | Sem chaves/credenciais no repositório | `.env` no `.gitignore` | ok |
 
@@ -756,7 +756,7 @@ tudo. Divisão sugerida (o grupo define quem fica com cada parte; com 4 pessoas,
 | Comparação de modelos e cenários (B por API, C) | [ ] |
 | Interface (Streamlit) | [x] |
 | Deploy com link | [ ] |
-| Slides | [x] (exportar PDF) |
+| Slides | [x] |
 | README final | [ ] |
 
 ---

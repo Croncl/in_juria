@@ -12,3 +12,11 @@ baixar_modelos.log
 .cognoia/structure.db-shm
 .cognoia/trust.json
 .cognoia/session_state.json
+
+# Ferramentas locais de cada desenvolvedor (não são necessárias para rodar)
+.claude/
+.cognoia/
+.mcp.json
+CLAUDE.md
+.pytest_cache/
+.ruff_cache/
