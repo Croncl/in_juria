@@ -6,7 +6,7 @@
 | Informação | Situação |
 |---|---|
 | Integrantes | Cristovão Cronje, Ewerton Sousa, Gabriel Borges, Olive Medeiros |
-| Aplicação publicada | **Link fixo (principal):** [outing-manifesto-bunny.ngrok-free.dev](https://outing-manifesto-bunny.ngrok-free.dev) (túnel ngrok a partir de um PC: funciona com o PC ligado)<br>**Link temporário (alternativa):** [clothing-forever-publishers-grant.trycloudflare.com](https://clothing-forever-publishers-grant.trycloudflare.com) (túnel Cloudflare; o endereço muda a cada execução e só funciona enquanto o túnel estiver aberto). Ver seção 11 |
+| Aplicação publicada | [outing-manifesto-bunny.ngrok-free.dev](https://outing-manifesto-bunny.ngrok-free.dev) (túnel ngrok a partir de um PC: funciona com o PC ligado). Ver seção 11 |
 | Apresentação | [slides/apresentacao.pdf](slides/apresentacao.pdf) (16 slides) |
 | Relatório técnico | Atualizado em 12/12/2026, com base no código e nos resultados disponíveis até 11/12/2026 |
 
@@ -620,7 +620,6 @@ rápido do Cloudflare (`cloudflared tunnel --url …`) também serve, mas o link
 | Ollama | 11434 |
 
 - URL pública (link fixo, ngrok a partir do PC de um integrante; funciona com o PC ligado e o script rodando): https://outing-manifesto-bunny.ngrok-free.dev
-- URL alternativa (túnel Cloudflare, temporária: muda a cada `cloudflared tunnel --url http://127.0.0.1:8501`): https://clothing-forever-publishers-grant.trycloudflare.com
 - Como subir: instalar o ngrok, `ngrok config add-authtoken <token>` uma vez (fica em `~/.config/ngrok`, fora do projeto) e `bash deploy/link_publico.sh outing-manifesto-bunny.ngrok-free.dev`, que sobe a interface sem as chaves do `.env` e o túnel. Ctrl+C encerra.
 - Arquitetura publicada: as três ficam disponíveis na interface; a escolha recomendada depende da comparação controlada (seção 9).
 
