@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 command -v ngrok > /dev/null || { echo "ngrok não instalado (ver README, seção 11)"; exit 1; }
 PY=python; [ -x .venv/bin/python ] && PY=.venv/bin/python
 
-for v in MODELSCOPE_API_KEY GEMINI_API_KEY GROQ_API_KEY OPENROUTER_API_KEY MISTRAL_API_KEY \
+for v in MODELSCOPE_API_KEY GEMINI_API_KEY GROQ_API_KEY OPENROUTER_API_KEY MISTRAL_API_KEY OPENAI_API_KEY \
          FREEAI_API_KEY COMPAT_API_KEY COMPAT_API_URL; do
   export "$v="
 done

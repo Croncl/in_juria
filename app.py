@@ -30,7 +30,8 @@ import workflow      # noqa: E402
 
 JUIZ_FIXO = multiagente.JUIZ_PRESIDENTE_MODEL     # modelo fixo do juiz-presidente (YAML ou .env)
 MODELOS = ["modelscope:Qwen/Qwen4-35B-A3B", "ollama:gpt-oss:20b", "ollama:qwen3.5:4b",
-           "ollama:gemma4:12b", "groq:openai/gpt-oss-20b", "gemini:gemma-4-26b-a4b-it"]
+           "ollama:gemma4:12b", "groq:openai/gpt-oss-20b", "gemini:gemma-4-26b-a4b-it",
+           "openai:gpt-5-mini"]
 PORTA_MCP = 8100
 COR = {"culpado": "red", "inocente": "green", "fora_competencia": "gray"}
 ICONE = {"culpado": "⚖️", "inocente": "🕊️", "fora_competencia": "↩️"}
@@ -161,6 +162,7 @@ def chaves_da_sessao(sb, modelo: str) -> dict:
                              type="password", placeholder="usando a do servidor" if no_env else "cole aqui",
                              help="Fica só nesta aba do navegador, enquanto ela estiver aberta. "
                                   "Não é salva no projeto nem em disco.")
+    sb.caption("🔒 A chave não é salva: fica só nesta aba do navegador e some ao fechá-la.")
     guardadas[api["env"]] = digitada.strip()
     if api.get("url_env"):
         guardadas[api["url_env"]] = sb.text_input(

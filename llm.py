@@ -34,6 +34,7 @@ APIS = {
     "groq": {"url": "https://api.groq.com/openai/v1", "env": "GROQ_API_KEY"},
     "openrouter": {"url": "https://openrouter.ai/api/v1", "env": "OPENROUTER_API_KEY"},
     "mistral": {"url": "https://api.mistral.ai/v1", "env": "MISTRAL_API_KEY"},
+    "openai": {"url": "https://api.openai.com/v1", "env": "OPENAI_API_KEY"},   # pago
     # "auto/...": roteador que escolhe o modelo por conta própria; serve para a demo, não para
     # a avaliação (o modelo que respondeu pode mudar de uma chamada para outra).
     "freeai": {"url": "https://www.freeai.com/api/v1", "env": "FREEAI_API_KEY"},
