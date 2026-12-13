@@ -6,7 +6,7 @@
 | Informação | Situação |
 |---|---|
 | Integrantes | Cristovão Cronje, Ewerton Sousa, Gabriel Borges, Olive Medeiros |
-| Aplicação publicada | Pendente de confirmação; inserir URL após o deploy |
+| Aplicação publicada | [link temporário](https://clothing-forever-publishers-grant.trycloudflare.com) (túnel a partir de um PC; link fixo pendente, ver seção 11) |
 | Apresentação | [slides/apresentacao.pdf](slides/apresentacao.pdf) (14 slides) |
 | Relatório técnico | Atualizado em 12/12/2026, com base no código e nos resultados disponíveis até 11/12/2026 |
 
@@ -588,22 +588,39 @@ A, se o modelo escolhido mudar depois de subir os jurados, o júri fica bloquead
 reiniciá-los (botão na barra lateral): antes, o juiz-presidente trocava de modelo e os jurados
 não, e os cartões mostravam o modelo antigo.
 
-### Publicação (proposta; ainda não confirmada)
+### Publicação
 
-Recomenda-se uma VM Linux com Python, Ollama para embeddings e, conforme o experimento final, modelo local ou API de inferência. A VM pode executar Streamlit, MCP e os sete servidores A2A em processos separados. O acesso externo deve ser feito apenas pela interface, preferencialmente via proxy HTTPS com autenticação e limite de requisições. MCP, A2A e Ollama devem permanecer em loopback ou rede privada. O projeto atual não inclui Dockerfile ou Docker Compose; a conteinerização é uma melhoria opcional, não um entregável obrigatório.
+Duas formas, as duas com a chave da API digitada na barra lateral (fica só na sessão do
+navegador; ver seção 14). MCP, jurados A2A e Ollama ficam em loopback: só a interface é exposta.
+
+**1. Docker em qualquer servidor.** Um container (`Dockerfile`, `deploy/iniciar.sh`): Ollama
+só para os embeddings (`bge-m3`, baixado e indexado no build), servidor MCP e Streamlit na
+porta 7860; os 7 jurados sobem pelo botão da barra lateral (assim a interface sabe o modelo
+deles). Os modelos que julgam vêm de uma API (padrão `groq:openai/gpt-oss-20b`,
+juiz-presidente no mesmo modelo). O `JURI_TOKEN` é gerado a cada início se não houver
+variável. Precisa de ~4 GB de RAM: Streamlit Community Cloud, Render e Koyeb grátis não
+comportam; o Hugging Face Spaces (SDK Docker) exigiu plano pago na conta do grupo (só o SDK
+Static, sem backend, era gratuito). `deploy/publicar_hf.sh <usuario>/<space>` fica pronto para
+um Space Docker, se houver. Alternativa gratuita com link fixo: VM Always Free da Oracle Cloud.
+
+Teste local da mesma imagem: `docker build -t injuria . && docker run -p 7860:7860 injuria`.
+
+**2. Túnel a partir de um PC (em uso).** Com a interface rodando localmente,
+`cloudflared tunnel --url http://127.0.0.1:8501` gera um link `https://….trycloudflare.com`
+que muda a cada execução e só funciona com o PC ligado. Para não expor as chaves do `.env`,
+subir a interface com as variáveis de chave vazias (ex.: `GROQ_API_KEY= streamlit run app.py
+--server.address 127.0.0.1`): o `.env` não sobrescreve variáveis já definidas.
 
 | Serviço | Porta local |
 |---|---:|
-| Streamlit | 8501 |
+| Streamlit | 8501 (local) / 7860 (container) |
 | MCP | 8100 |
 | Jurados A2A | 8001–8007 |
 | Ollama | 11434 |
 
-Configurar segredos no ambiente do servidor, gerar o índice RAG, verificar os serviços e validar a interface externamente. Publicação em Streamlit Community Cloud com modelo por API é outra hipótese, mas ainda requer validar a disponibilidade dos embeddings e dos processos auxiliares. Não há evidência de deploy ativo no arquivo analisado.
-
-- URL pública: **pendente**.
-- Arquitetura publicada: **pendente de comparação controlada**.
-- Teste de acesso e demonstração: **pendente**.
+- URL pública (temporária, túnel Cloudflare a partir do PC de um integrante; funciona com o PC ligado): https://clothing-forever-publishers-grant.trycloudflare.com
+- Link fixo: pendente (ngrok com domínio estático ou VM).
+- Arquitetura publicada: as três ficam disponíveis na interface; a escolha recomendada depende da comparação controlada (seção 9).
 
 **Roteiro da demo (proposta, ~5 min):**
 1. Caso de prova robusta (c01): executar e comparar as três arquiteturas; mostrar as métricas efetivamente medidas.
@@ -802,6 +819,8 @@ in_juria-main/
 ├── .gitignore
 ├── requirements.txt
 ├── requirements-dev.txt     # + pytest e httpx
+├── Dockerfile               # Deploy (Hugging Face Spaces ou qualquer Docker)
+├── deploy/                  # iniciar.sh (entrada do container), publicar_hf.sh
 ├── app.py                   # Interface Streamlit
 ├── workflow.py              # Arquitetura 1
 ├── agente.py                # Arquitetura 2
@@ -846,7 +865,7 @@ O grupo deve ter 4 ou 5 integrantes e todos devem compreender o código, a arqui
 | Alta | Padronizar ferramentas, modelos e casos da avaliação | Pendente |
 | Alta | Rodada controlada, análise de falhas e escolha de arquitetura | Pendente |
 | Alta | Validar interface e formalizar revisão humana, se implementada | Pendente |
-| Alta | Publicar aplicação e testar URL | Pendente |
+| Alta | Publicar aplicação e testar URL | Link temporário funcionando; falta link fixo |
 | Alta | Atualizar README com resultados finais e integrantes | Pendente |
 | Alta | Incluir apresentação final em PDF | Feito (`slides/apresentacao.pdf`) |
 | Alta | Auditar credenciais e tornar o repositório público | Não confirmado |

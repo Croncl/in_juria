@@ -1,0 +1,16 @@
+.git
+.env
+.venv
+__pycache__
+**/__pycache__
+.pytest_cache
+.ruff_cache
+logs
+rag/indice
+resultados
+slides
+.claude
+.cognoia
+.mcp.json
+CLAUDE.md
+*.log
