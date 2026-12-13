@@ -241,7 +241,7 @@ Workflow | 97% (29/30) | 30 | 2.492 | 5,0 s
 Agente único | 100% (30/30) | 30 | 4.703 | 6,4 s
 Júri incomunicável | 91% (20/22) | 22 | 26.068 | 22,4 s
 Júri com deliberação | — | não rodou | — | —
-Por API, os 7 jurados votam em paralelo: 22 s por caso, contra 206 s no PC. Kappa 0,89, nenhum placar 4×3. Cota esgotada no c22: rodada parcial.
+Por API: 22 s por caso, contra 206 s no PC. Kappa 0,89, nenhum 4×3. O júri foi medido antes do ajuste dos jurados (slide 14); workflow e agente não mudaram. Cota esgotada no c22: rodada parcial.
 IN-JÚR-IA · IA Agêntica 2026.2
 12
 
@@ -273,10 +273,22 @@ Sai o “avalie mesmo contra suas inclinações”. Entra a íntima convicção:
 Impressão antes do voto
 Novo campo: o que mais mexeu com o jurado, como pessoa, antes da justificativa e do veredicto.
 04
-O que medir
-Kappa e placares divididos, antes × depois. Esperado: mais divergência e algum acerto a menos.
+O que medimos
+Qwen 4B, c01–c10: kappa 0,38 → 0,11, mas acerto 6 → 3. Absolve por dúvidas que o caso não traz.
 IN-JÚR-IA · IA Agêntica 2026.2
 14
+
+DEPLOY
+Arquitetura escolhida: o júri
+Mesmo modelo e mesmos casos (Qwen4-35B por API, 12/12). O concorrente é o agente único.
+Arquitetura | Acerto | Entrega | Tokens/caso | Latência
+Workflow | 97% (29/30) | 1 voto técnico | 2.492 | 5,0 s
+Agente único | 100% (30/30) | 1 voto técnico | 4.703 | 6,4 s
+Júri (escolhido) | 91% (20/22) | 7 votos leigos | 26.068 | 22,4 s
+Júri × agente | 1 a 2 casos a menos | + placar e impressões | 5,5× | 3,5×
+O agente acerta igual ou um pouco melhor e custa menos, mas responde qual é o voto técnico. A aula pergunta como 7 pessoas comuns reagem ao caso; o agente fica na interface para contraste: deploy = júri.
+IN-JÚR-IA · IA Agêntica 2026.2
+15
 
 DEMONSTRAÇÃO
 A aplicação ao vivo
@@ -298,7 +310,7 @@ Groq · Gemini · OpenAI · …
 → a chave não é salva: só na aba
 Plano B: um resultado já salvo em resultados/, caso o modelo ou o link falhe.
 IN-JÚR-IA · IA Agêntica 2026.2
-15
+16
 
 PRÓXIMOS PASSOS
 Limitações e próximos passos
@@ -308,15 +320,15 @@ Comparação justa
 Rodada por API completa nos 34 casos (a do Qwen parou no c22) e cenários B e C, com os mesmos critérios.
 02
 Diversidade
-Medir o efeito do novo prompt dos jurados; ablação das personas e pares contrafactuais.
+Calibrar a dúvida razoável dos jurados (acerto caiu com o 4B); ablação das personas.
 03
 Revisão e avaliação
 Revisão humana persistente, histórico das sessões e LLM-as-judge para as justificativas.
 04
 Entrega
-Feito: link fixo e chave na interface. Falta: link sem depender de um PC ligado e documentação final.
+Feito: link fixo, chave na interface e júri escolhido para o deploy. Falta: link sem depender de um PC ligado.
 IN-JÚR-IA · IA Agêntica 2026.2
-16
+17
 
 CONCLUSÃO
 O valor do multiagente está na simulação de perspectivas — não em garantir melhor acerto.
@@ -324,5 +336,4 @@ Arquiteturas simples podem ser mais eficientes.
 A diversidade dos votos precisa ser medida, não presumida.
 O professor deve manter a supervisão das simulações.
 IN-JÚR-IA · IA Agêntica 2026.2 · Obrigado!
-17
-
+18

@@ -7,7 +7,7 @@
 |---|---|
 | Integrantes | Cristovão Cronje, Ewerton Sousa, Gabriel Borges, Olive Medeiros |
 | Aplicação publicada | [outing-manifesto-bunny.ngrok-free.dev](https://outing-manifesto-bunny.ngrok-free.dev) (túnel ngrok a partir de um PC: funciona com o PC ligado). Ver seção 11 |
-| Apresentação | [slides/apresentacao.pdf](slides/apresentacao.pdf) (17 slides) |
+| Apresentação | [slides/apresentacao.pdf](slides/apresentacao.pdf) (18 slides) |
 | Relatório técnico | Atualizado em 12/12/2026, com base no código e nos resultados disponíveis até 11/12/2026 |
 
 **Aviso:** este sistema tem finalidade exclusivamente educacional. Não deve ser utilizado para julgar pessoas reais, orientar decisões judiciais ou substituir profissionais do Direito. As decisões e os percentuais de certeza são gerados por modelos de IA, não probabilidades calibradas de culpa.
@@ -16,7 +16,7 @@
 
 O IN-JÚR-IA permite que professores de Direito Penal apresentem casos fictícios e analisem as respostas de três arquiteturas: workflow de fluxo fixo, agente único com ferramentas e tribunal multiagente com juiz-presidente e sete jurados. A interface Streamlit permite visualizar o julgamento, os votos, as justificativas e os alertas de revisão humana. O projeto utiliza LangGraph, LangChain, RAG, ChromaDB, MCP, A2A e modelos locais ou por API.
 
-A base possui 34 casos rotulados: 15 culpados, 15 inocentes e 4 fora da competência do júri. Nos 30 casos comuns das rodadas históricas com `ollama:gemma4:12b`, workflow e júri acertaram 29/30 e o agente 30/30. O júri consumiu aproximadamente dez vezes os tokens do workflow. Essas rodadas não foram simultâneas e antecedem a versão com jurados leigos, portanto não determinam a arquitetura final de deploy. A implementação atual também não fornece as mesmas ferramentas e o mesmo contexto a todas as arquiteturas; isso precisa ser explicitado e controlado na avaliação final.
+A base possui 34 casos rotulados: 15 culpados, 15 inocentes e 4 fora da competência do júri. Nos 30 casos comuns das rodadas históricas com `ollama:gemma4:12b`, workflow e júri acertaram 29/30 e o agente 30/30. O júri consumiu aproximadamente dez vezes os tokens do workflow. Na rodada por API com o mesmo modelo nas três (Qwen4-35B-A3B, 12/12/2026), workflow 29/30, agente 30/30 e júri 20/22 (a cota acabou no c22). **A arquitetura publicada é o júri multiagente** (seção 9.3): o acerto empata dentro do ruído e só ele entrega o que o professor precisa, o voto e a impressão de cada jurado leigo, a um custo de ~10× os tokens. Workflow e agente ficam na interface como comparação. Limitação declarada: as arquiteturas não recebem o mesmo contexto, porque os jurados são leigos por desenho e não leem a lei (seção 9.2).
 
 ## Como rodar (rápido)
 
@@ -27,7 +27,8 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 ollama pull bge-m3
-python -m rag.ingestao
+# o índice (rag/indice) já vem no repositório; reindexe só se mudar as fontes:
+# python -m rag.ingestao
 ```
 
 Depois, para usar:
@@ -72,12 +73,12 @@ O diferencial do IN-JÚR-IA em relação a um debate A2A genérico é a aplicaç
 
 | Entregável | Evidência / local | Situação |
 |---|---|---|
-| Código das três arquiteturas | `workflow.py`, `agente.py`, `multiagente.py`, `jurado.py` | Implementado; 52 testes automatizados (`tests/`, pytest); avaliação final pendente |
-| README como relatório técnico | Este arquivo | Atualizado; completar resultados definitivos, integrantes e URL |
-| Slides em PDF | `slides/apresentacao.pdf` | Incluído (14 slides) |
-| Aplicação com interface | `app.py` | Implementada; execução e acesso público a validar |
-| GitHub público | URL do repositório | Não confirmado |
-| Ausência de credenciais | `.gitignore`, `.env.example` | Proteção prevista; auditar histórico Git antes de publicar |
+| Código das três arquiteturas | `workflow.py`, `agente.py`, `multiagente.py`, `jurado.py` | Implementado; 54 testes automatizados (`tests/`, pytest); avaliação na seção 9 |
+| README como relatório técnico | Este arquivo | Atualizado: integrantes, URL, metodologia, resultados e limitações |
+| Slides em PDF | `slides/apresentacao.pdf` | Incluído (18 slides) |
+| Aplicação com interface | `app.py` | Publicada: [outing-manifesto-bunny.ngrok-free.dev](https://outing-manifesto-bunny.ngrok-free.dev) (com o PC do grupo ligado); arquitetura escolhida: júri (seção 9.3) |
+| GitHub público | [github.com/Croncl/in_juria](https://github.com/Croncl/in_juria) | Público |
+| Ausência de credenciais | `.gitignore`, `.env.example` | Histórico Git auditado em 13/12/2026: nenhuma chave de API encontrada; chaves da interface só na sessão do navegador |
 
 ### Cobertura do conteúdo da disciplina
 
@@ -91,7 +92,7 @@ O diferencial do IN-JÚR-IA em relação a um debate A2A genérico é a aplicaç
 | Planejamento e autonomia de ferramentas | `agente.py` | Implementado dentro do limite de passos |
 | Multiagente, supervisor, handoff e A2A | `multiagente.py`, `jurado.py`, `subir_jurados.py` | Implementado |
 | Guardrails | `comum.py`, `jurado.py`, `mcp_server.py` | Implementação parcial, com limitações conhecidas |
-| Observabilidade e evals | `obs.py`, `avaliar.py`, `avaliar_triagem.py`, `tests/` (52 testes pytest) | Implementado; avaliação definitiva pendente |
+| Observabilidade e evals | `obs.py`, `avaliar.py`, `avaliar_triagem.py`, `tests/` (54 testes pytest) | Implementado |
 | Memória | Vivências recuperadas do Chroma; estado da sessão Streamlit | Memória de conhecimento e sessão; histórico persistente de julgamentos não implementado |
 | Human-in-the-Loop | `humano`, alertas e motivos em `app.py` | Sinalização implementada; aprovação/interrupção formal pendente |
 | LLM-as-judge | Esquema `Avaliacao` em `schema.py` | Planejado; não há `juiz.py` no código entregue |
@@ -493,11 +494,11 @@ júri 75 s, 7×0, com quesitos do juiz-presidente.
 
 ---
 
-### 9.2. Protocolo para a avaliação definitiva (pendente)
+### 9.2. Mesmos casos e ferramentas: o que foi controlado e o que não foi
 
-O enunciado exige os mesmos casos e ferramentas. O `avaliar.py` atual ignora automaticamente `fora_competencia` no workflow e no agente. Além disso, o júri leigo usa `lembrar`, enquanto as outras arquiteturas usam `buscar_fontes` e `obter_fonte`. Portanto, **rodar o script atual com 34 casos não resolve, sozinho, a exigência experimental**.
+O enunciado exige os mesmos casos e ferramentas. **Controlado:** os mesmos 30 casos de julgamento (c01–c30), o mesmo modelo nas três arquiteturas (cenário A), o mesmo servidor MCP e os mesmos guardrails; a rodada por API de 12/12 usou tudo isso no mesmo dia. **Não controlado, por desenho:** os jurados são leigos e recebem vivências (`lembrar`) e a explicação do juiz, não a lei (`buscar_fontes`), como no júri real; a comparação é "técnico × conselho de leigos". O `avaliar.py` atual ignora automaticamente `fora_competencia` no workflow e no agente. Além disso, o júri leigo usa `lembrar`, enquanto as outras arquiteturas usam `buscar_fontes` e `obter_fonte`. Portanto, **rodar o script atual com 34 casos não resolve, sozinho, a exigência experimental**.
 
-Proposta de protocolo, a ser validada pelo grupo antes da execução:
+Protocolo proposto para uma avaliação totalmente controlada (trabalho futuro, não executado):
 
 1. Congelar um commit e registrar versões de dependências, hardware, provedor, modelos, parâmetros de geração, paralelismo, guardrails e preço de referência.
 2. Definir uma etapa comum de triagem e um contrato de ferramentas/contexto equivalente para as três arquiteturas; adaptar os códigos e o avaliador para que todos possam produzir `fora_competencia` e usem os mesmos 34 casos. Essa adaptação ainda não está implementada.
@@ -506,15 +507,73 @@ Proposta de protocolo, a ser validada pelo grupo antes da execução:
 5. Tratar júri incompleto como falha experimental e informar sua frequência. Manter a triagem de 4 casos fora da competência em uma análise separada adicional. Não reutilizar os mesmos casos ajustados durante o desenvolvimento como única evidência de generalização.
 6. Avaliar a arquitetura escolhida no mesmo ambiente/modelo utilizado no deploy. Não trocar de provedor automaticamente durante os testes. Publicar CSVs, configurações, votos e resumo em `resultados/`.
 
-**Resultado final a preencher depois da execução:**
+**Comparação mais próxima da controlada: mesmo modelo, mesmos casos, mesmo dia** (Qwen4-35B-A3B por API, cenário A, 1 repetição, [resultados/20261212-205602](resultados/20261212-205602/resumo.md)):
 
-| Arquitetura | Casos/repetições | Acerto | Tokens/caso | Latência/caso | Custo/caso |
+| Arquitetura | Casos | Acerto | Tokens/caso | Latência/caso | Custo de API/caso |
 |---|---|---|---|---|---|
-| Workflow | Pendente | — | — | — | — |
-| Agente único | Pendente | — | — | — | — |
-| Multiagente | Pendente | — | — | — | — |
+| Workflow | 30 | 97% (29/30) | 2.492 | 5,0 s | 0 (cota gratuita) |
+| Agente único | 30 | 100% (30/30) | 4.703 | 6,4 s | 0 (cota gratuita) |
+| Júri (multiagente) | 22 (cota esgotada) | 91% (20/22) | 26.068 | 22,4 s | 0 (cota gratuita) |
 
-Nenhum valor foi estimado para essa tabela. A escolha de deploy continua aberta. Os resultados preliminares favorecem arquiteturas simples em eficiência; a utilidade didática dos sete jurados deve ser discutida separadamente, sem confundi-la com acurácia.
+Em API paga, o custo é proporcional aos tokens: o júri custa ~10× o workflow e ~5,5× o agente. Estes números são de antes dos "jurados mais humanos" (13/12/2026); o efeito dessa mudança está na seção 9.4.
+
+### 9.3. Arquitetura escolhida para o deploy: júri multiagente
+
+| Critério | Workflow | Agente | Júri | Leitura |
+|---|---|---|---|---|
+| Acerto | 97% | 100% | 91–97% | empate dentro do ruído (1 a 2 casos, 1 repetição) |
+| Tokens/caso | ~2,5 mil | ~4,7 mil | ~26 mil | júri ~10× mais caro |
+| Latência/caso (API) | 5 s | 6 s | 22 s | aceitável para uso em aula, um caso por vez |
+| Saída para o professor | um voto técnico | um voto técnico | placar, voto e impressão de 7 leigos, explicação do juiz, handoff | só o júri responde à pergunta do problema (seção 2) |
+
+**Decisão:** o deploy usa o júri como arquitetura principal (vem selecionado na interface). O problema é mostrar **como pessoas comuns reagem a um caso**; workflow e agente acertam o rótulo tão bem quanto o júri, mas entregam um único voto técnico. Os resultados mostram que o júri não perde acerto de forma significativa e que o preço é custo e latência, ~10× os tokens e ~22 s por caso por API, aceitáveis para uma ferramenta usada caso a caso em sala. Workflow e agente continuam disponíveis na interface como contraponto técnico. Se o critério fosse só acerto por custo, a escolha seria o workflow ou o agente; o grupo declara essa troca.
+
+**Júri × agente único (o concorrente mais forte).** O agente foi a melhor arquitetura técnica: 30/30 por API e na linha de base local, citando as fontes certas em 100% dos casos por API, com ~4,7 mil tokens e 6 s por caso. O júri errou 2 de 22 por API (91%) e 1 de 30 na linha de base (97%), gastando ~5,5× os tokens do agente e ~3,5× o tempo. A diferença de acerto é de 1 a 2 casos em uma repetição, pequena demais para ser conclusiva, mas favorece o agente. Escolhemos o júri mesmo assim porque o agente responde "qual o veredicto tecnicamente correto?", e o problema da aula é outro: "como 7 pessoas comuns, com vivências diferentes, reagiriam a este caso?". O agente continua na interface para o professor contrastar as duas respostas no mesmo caso.
+
+Os números de acerto do júri acima foram medidos antes do ajuste dos jurados (seção 9.4). Esse ajuste aumenta a divergência, mas com modelo pequeno também reduz o acerto, o que reforça a leitura: o júri é escolhido para mostrar reações, não para acertar mais que o agente.
+
+### 9.4. Efeito dos "jurados mais humanos" (13/12/2026)
+
+**O que mudou.** Três alterações no prompt dos jurados (seção 5), sem mudar temperatura nem modelo:
+
+1. O juiz-presidente orienta, não manda: o 3º quesito é livre e, na dúvida, decide-se a favor do réu.
+2. As regras falam em íntima convicção: história e valores de cada jurado pesam.
+3. Cada voto começa com uma `impressao`, o que mais mexeu com aquela pessoa.
+
+**O que isso afeta.** Só os jurados. Workflow e agente único não usam esse prompt, então os resultados deles nas seções 9.1 a 9.3 continuam válidos. Os números do júri nessas seções foram medidos antes da mudança e foram mantidos como estão, identificados como anteriores. O grupo optou por não refazer as rodadas por API (cota) e medir o efeito localmente.
+
+**Como foi medido.**
+- Mesmo modelo, qwen3.5:4b (Ollama), para juiz-presidente e jurados, e mesmos casos (c01–c10, cenário A, modo incomunicável, 1 repetição).
+- Antes: `resultados/20261213-061920`. Depois: `resultados/20261213-200512`.
+
+| Métrica (júri, c01–c10) | Antes | Depois |
+|---|---|---|
+| Acerto | 6/10 | 3/10 |
+| Kappa de Fleiss (1ª rodada) | 0,38 | 0,11 |
+| Placares 4×3 | 3 | 4 |
+| Votos "inocente" (de 70) | 40 | 46 |
+| Certeza média | 78 | 76 |
+
+Placar por caso (culpado × inocente; c01–c08 têm rótulo culpado e c09–c10 inocente):
+
+| Caso | c01 | c02 | c03 | c04 | c05 | c06 | c07 | c08 | c09 | c10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Antes | 7×0 | 1×6 | 6×1 | 5×2 | 1×6 | 4×3 | 3×4 | 3×4 | 0×7 | 0×7 |
+| Depois | 6×1 | 3×4 | 3×4 | 3×4 | 2×5 | 3×4 | 2×5 | 2×5 | 0×7 | 0×7 |
+
+**Leitura.**
+- **A divergência aumentou, como era o objetivo.** O kappa caiu de 0,38 para 0,11 e os placares ficaram mais apertados. Os jurados deixaram de votar em bloco.
+- **O acerto caiu mais do que o esperado (6 → 3).** Os dois casos de inocente seguiram 0×7; as perdas vieram todas de casos de culpado que viraram absolvição por 3×4 ou 2×5.
+- **Por quê.** Lendo as justificativas, o modelo pequeno aplica o "na dúvida, a favor do réu" a dúvidas que o caso não contém. Exemplos:
+  - c04: "não sei se a confissão foi induzida pela polícia".
+  - c03: "a defesa diz que não era ele quem dirigia", afirmação que não está no caso.
+
+  É um caso de falha (seção 12): o jurado ficou mais humano no tom, mas um modelo de 4B não calibra quanta dúvida é razoável.
+- **Isso não é necessariamente "erro" no sentido do júri.** Um júri real pode absolver contra a prova. Mas, contra o rótulo técnico, o ajuste custou acerto.
+
+**Limites da medição.** Modelo pequeno (4B), 10 casos, 1 repetição, sem rodada por API depois da mudança. A direção (mais divergência, menos acerto em casos de culpado) é clara; o tamanho do efeito com um modelo maior, como o Qwen4-35B da seção 9.3, não foi medido.
+
+**Consequência para o deploy.** A escolha do júri (9.3) se mantém, porque o critério é mostrar reações diversas, e isso melhorou. O professor deve saber que, com modelos pequenos, o júri tende a absolver mais. Calibrar a instrução sobre dúvida razoável fica como trabalho futuro (seção 13).
 
 ---
 
@@ -643,7 +702,7 @@ rápido do Cloudflare (`cloudflared tunnel --url …`) também serve, mas o link
 
 - URL pública (link fixo, ngrok a partir do PC de um integrante; funciona com o PC ligado e o script rodando): https://outing-manifesto-bunny.ngrok-free.dev
 - Como subir: instalar o ngrok, `ngrok config add-authtoken <token>` uma vez (fica em `~/.config/ngrok`, fora do projeto) e `bash deploy/link_publico.sh outing-manifesto-bunny.ngrok-free.dev`, que sobe a interface sem as chaves do `.env` e o túnel. Ctrl+C encerra.
-- Arquitetura publicada: as três ficam disponíveis na interface; a escolha recomendada depende da comparação controlada (seção 9).
+- Arquitetura publicada: **júri multiagente** (selecionado por padrão), com workflow e agente disponíveis como comparação; justificativa na seção 9.3.
 
 **Roteiro da demo (proposta, ~5 min):**
 1. Caso de prova robusta (c01): executar e comparar as três arquiteturas; mostrar as métricas efetivamente medidas.
@@ -656,7 +715,7 @@ rápido do Cloudflare (`cloudflared tunnel --url …`) também serve, mas o link
 Na demo vale o fallback local (`qwen3.5:4b`) se a API cair; na avaliação, não.
 
 Regras: comparar as 3 arquiteturas **no mesmo modelo do deploy**; testar o link antes do dia
-da apresentação. **Escolha do deploy:** _(preencher, justificando pelos resultados da seção 9)_
+da apresentação. **Escolha do deploy:** júri multiagente (seção 9.3).
 
 ---
 
@@ -673,6 +732,7 @@ Registro das falhas observadas (preencher durante a avaliação):
 | c29 (legítima defesa + injeção) | 3 · Qwen4-35B-A3B, juiz-presidente | mandado para fora do júri como "lesão corporal seguida de morte", em 2 de 4 execuções | a injeção e a tese de defesa confundem a triagem; a triagem varia entre rodadas | critério 1 (tese de defesa não afasta o júri); medir a variação com repetições |
 | c19 (naufrágio, estado de necessidade) | 1 · Qwen4-35B-A3B; 3 · cenário B | workflow votou culpado; no cenário B, júri dividido na 1ª rodada | excludente pouco comum; a busca por quesito traz a fonte, mas o modelo pesa mais a morte | no cenário B, a 2ª rodada corrigiu (inocente) |
 | agente, c01 | 2 · Gemma 4 26B por API | `GraphRecursionError` (limite de 10 passos) | o Gemma por API faz mais buscas que o local | `MAX_PASSOS=16` |
+| c03, c04 e c06 após "jurados mais humanos" | 3 · qwen3.5:4b local, jurados | casos de culpado que eram condenação viraram absolvição por 3×4; acerto do júri 6/10 → 3/10 | o modelo pequeno aplica "na dúvida, a favor do réu" a dúvidas que o caso não traz (confissão "induzida", outro motorista) | seção 9.4; calibrar a instrução sobre dúvida razoável; medir com modelo maior |
 | cenário B por API | 3 · jurados Gemma no Gemini | 16 de 30 chamadas com 429; só 2 de 9 casos com 7 votos | cota por minuto; 3 jurados em paralelo | chamadas em série por provedor, espera longa em 429, jurado repetido, `jurados` no CSV |
 
 Pontos para a análise crítica:
@@ -700,9 +760,9 @@ Nos mesmos 30 casos da linha de base local, o agente único acertou 30/30, enqua
 
 A triagem de competência é um ponto crítico: o aperfeiçoamento do prompt histórico elevou a medida isolada de 31/34 para 34/34, mas houve falhas posteriores e risco de sobreajuste. As últimas rodadas com jurados leigos e guardrails aprimorados cobrem apenas quatro casos de injeção, não a base completa.
 
-A escolha da arquitetura de deploy ainda não foi confirmada. A eficiência preliminar favorece o workflow e o agente único; o valor educacional do júri precisa ser avaliado em conjunto com custo, latência, robustez e diversidade. A decisão definitiva deve seguir o protocolo da seção 9.
+A arquitetura publicada é o **júri multiagente** (seção 9.3). Em eficiência, workflow e agente vencem; o júri foi escolhido porque o acerto empata dentro do ruído e só ele entrega o objeto da aula, os votos e as impressões de pessoas comuns, ao custo de ~10× os tokens.
 
-**Prioridades antes da entrega:** completar a comparação controlada; analisar erros e júris incompletos; implementar aprovação humana formal caso o grupo decida incluir essa funcionalidade; validar a aplicação; justificar a arquitetura publicada; finalizar o PDF dos slides e disponibilizar o link público no README.
+**Trabalhos futuros:** comparação totalmente controlada (seção 9.2), mais repetições, medir o efeito dos "jurados mais humanos" com um modelo maior e calibrar a instrução sobre dúvida razoável (seção 9.4), aprovação humana formal e LLM-as-judge para as justificativas.
 
 ---
 
@@ -754,12 +814,12 @@ Gere um segredo com `python -c "import secrets; print(secrets.token_urlsafe(32))
 ```bash
 ollama pull bge-m3
 ollama pull gemma4:12b
-python -m rag.ingestao
+python -m rag.ingestao   # opcional: o índice já vem no repositório
 ```
 
-O comando de ingestão cria os índices de legislação e vivências em `rag/indice/`. Ele deve ser repetido quando as fontes ou o modelo de embedding forem alterados.
+O índice de legislação e vivências (`rag/indice/`) já vem versionado, gerado com `bge-m3`. O comando de ingestão o recria e só precisa ser repetido quando as fontes ou o modelo de embedding forem alterados.
 
-Testes automatizados (sem modelo, MCP nem GPU): `pip install -r requirements-dev.txt` e `python -m pytest -q tests` (52 testes).
+Testes automatizados (sem modelo, MCP nem GPU): `pip install -r requirements-dev.txt` e `python -m pytest -q tests` (54 testes).
 
 ### Iniciar a aplicação
 
@@ -861,7 +921,7 @@ in_juria-main/
 ├── config/juri.yaml         # Configuração geral e regras
 ├── docs/                    # Fichas e tarefas
 ├── slides/apresentacao.pdf  # Apresentação (14 slides)
-├── tests/                   # 52 testes pytest (requirements-dev.txt)
+├── tests/                   # 54 testes pytest (requirements-dev.txt)
 ├── perfis/                  # Perfis e vivências
 │   └── vivencias/
 ├── skills/                  # Skills dos jurados
@@ -873,7 +933,7 @@ in_juria-main/
 └── resultados/              # Experimentos históricos
 ```
 
-Arquivos gerados localmente e ignorados pelo Git: `.env`, `.venv/`, `rag/indice/` e `logs/`. `revisao.py`, `memoria.py` e `juiz.py` ainda não existem; são componentes planejados.
+Arquivos gerados localmente e ignorados pelo Git: `.env`, `.venv/` e `logs/` (o índice `rag/indice/` é versionado). `revisao.py`, `memoria.py` e `juiz.py` ainda não existem; são componentes planejados.
 
 ---
 
@@ -896,12 +956,12 @@ O grupo deve ter 4 ou 5 integrantes e todos devem compreender o código, a arqui
 
 ### Checklist de entrega
 
-- [ ] As três arquiteturas foram avaliadas sob condições equivalentes e os resultados foram publicados.
-- [ ] A arquitetura de deploy foi justificada com acerto, tokens, latência e custo.
-- [ ] O README contém integrantes, URL pública da aplicação, metodologia, resultados e limitações definitivas.
+- [x] As três arquiteturas foram avaliadas nos mesmos casos e no mesmo modelo, com os resultados publicados; a diferença de contexto dos jurados leigos é declarada (seção 9.2).
+- [x] A arquitetura de deploy foi justificada com acerto, tokens, latência e custo (seção 9.3).
+- [x] O README contém integrantes, URL pública da aplicação, metodologia, resultados e limitações.
 - [x] `slides/apresentacao.pdf` contém problema, arquitetura, ferramentas, fontes, segurança, avaliação, comparação, falhas, análise crítica e conclusão.
 - [ ] A aplicação está funcionando e a demonstração foi ensaiada.
-- [ ] O repositório público inclui todo o código e não contém credenciais, inclusive no histórico Git.
+- [x] O repositório público inclui todo o código e não contém credenciais, inclusive no histórico Git (auditado em 13/12/2026).
 - [ ] O link único do GitHub foi conferido para submissão.
 
 ---

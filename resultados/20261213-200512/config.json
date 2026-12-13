@@ -1,0 +1,9 @@
+{
+  "arq": "juri",
+  "modelos": "ollama:qwen3.5:4b",
+  "reps": 1,
+  "casos": "casos.json",
+  "ids": "c01,c02,c03,c04,c05,c06,c07,c08,c09,c10",
+  "categorias": "",
+  "cenario": "A"
+}
