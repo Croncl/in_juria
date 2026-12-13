@@ -105,6 +105,33 @@ Maioria de 4 em 7 · certeza · alertas para revisão humana
 IN-JÚR-IA · IA Agêntica 2026.2
 5
 
+ARQUITETURA 3 · MODOS DO JÚRI
+Incomunicável × deliberação
+Mesma 1ª rodada; muda o que acontece quando o júri se divide em 4×3.
+INCOMUNICÁVEL · BRASIL (CPP-466) · PADRÃO
+Caso
+Quesitos e explicação
+7 jurados
+Cada um vota sozinho
+Placar
+De 7×0 a 4×3
+Maioria
+4 de 7 decide
+Veredicto
+7 chamadas ao modelo
+DELIBERAÇÃO SE 4×3 · ESTILO EUA
+1ª rodada
+Igual ao incomunicável
+Deu 4×3?
+Não: vale a maioria. Sim: 2ª rodada
+Mural anônimo
+Votos dos 7, sem nomes
+2ª rodada
+Vale este placar
+Eles não conversam: cada jurado lê o mural e vota de novo, sozinho. Só mudou o veredicto uma vez (c19, cenário B: virou inocente, o rótulo certo).
+IN-JÚR-IA · IA Agêntica 2026.2
+6
+
 OS JURADOS
 Sete personas, sete formas de analisar
 Perfis fictícios orientam a interpretação, mas não determinam o voto.
@@ -134,7 +161,7 @@ vivências fictícias
 12 por jurado · 2 por caso
 Cada jurado tem traços (Big Five e atitudes de leigo) e vivências recuperadas por semelhança com o caso. Lembranças não são provas.
 IN-JÚR-IA · IA Agêntica 2026.2
-6
+7
 
 CONHECIMENTO E FERRAMENTAS
 RAG, MCP e A2A
@@ -156,7 +183,7 @@ Recebem só vivências e quesitos explicados
 A2A
 O juiz-presidente fala com os sete jurados por Agent Cards e chamadas autenticadas com token compartilhado.
 IN-JÚR-IA · IA Agêntica 2026.2
-7
+8
 
 SEGURANÇA
 Segurança e revisão humana
@@ -172,7 +199,7 @@ Alerta em baixa certeza, júri dividido, suspeita de injeção ou caso fora da c
 8/8
 execuções dos casos de injeção julgadas corretamente com um modelo pequeno (qwen3.5:4b), no workflow, no agente e no júri.
 IN-JÚR-IA · IA Agêntica 2026.2
-8
+9
 
 AVALIAÇÃO
 Como avaliamos o sistema
@@ -192,7 +219,7 @@ Resposta válida e fontes legais corretas
 Kappa de Fleiss
 Concordância entre os sete jurados
 IN-JÚR-IA · IA Agêntica 2026.2
-9
+10
 
 RESULTADOS
 Resultados históricos com Gemma 4 12B
@@ -204,7 +231,7 @@ Júri incomunicável | 97% (29/30) | 91% | 19.812 | 205,8 s
 Júri com deliberação | 97% (29/30) | 91% | 20.218 | 219,9 s
 Workflow e agente rodaram em 04/12; o júri, em 10/12, quando os jurados ainda recebiam artigos de lei. Amostras e versões diferentes: não é ranking definitivo.
 IN-JÚR-IA · IA Agêntica 2026.2
-10
+11
 
 RESULTADOS
 Rodada por API com Qwen4-35B
@@ -216,7 +243,7 @@ Júri incomunicável | 91% (20/22) | 22 | 26.068 | 22,4 s
 Júri com deliberação | — | não rodou | — | —
 Por API, os 7 jurados votam em paralelo: 22 s por caso, contra 206 s no PC. Kappa 0,89, nenhum placar 4×3. Cota esgotada no c22: rodada parcial.
 IN-JÚR-IA · IA Agêntica 2026.2
-11
+12
 
 O QUE OS RESULTADOS REVELAM
 Mais agentes não significam mais acerto
@@ -231,7 +258,7 @@ Custo do multiagente
 Mais tokens e tempo que o workflow, para o mesmo acerto nos 30 casos.
 Por isso: mudamos o prompt dos jurados (próximo slide) e vamos medir o kappa de novo.
 IN-JÚR-IA · IA Agêntica 2026.2
-12
+13
 
 AJUSTE DOS JURADOS
 Jurados mais humanos
@@ -249,7 +276,7 @@ Novo campo: o que mais mexeu com o jurado, como pessoa, antes da justificativa e
 O que medir
 Kappa e placares divididos, antes × depois. Esperado: mais divergência e algum acerto a menos.
 IN-JÚR-IA · IA Agêntica 2026.2
-13
+14
 
 DEMONSTRAÇÃO
 A aplicação ao vivo
@@ -271,7 +298,7 @@ Groq · Gemini · OpenAI · …
 → a chave não é salva: só na aba
 Plano B: um resultado já salvo em resultados/, caso o modelo ou o link falhe.
 IN-JÚR-IA · IA Agêntica 2026.2
-14
+15
 
 PRÓXIMOS PASSOS
 Limitações e próximos passos
@@ -289,7 +316,7 @@ Revisão humana persistente, histórico das sessões e LLM-as-judge para as just
 Entrega
 Feito: link fixo e chave na interface. Falta: link sem depender de um PC ligado e documentação final.
 IN-JÚR-IA · IA Agêntica 2026.2
-15
+16
 
 CONCLUSÃO
 O valor do multiagente está na simulação de perspectivas — não em garantir melhor acerto.
@@ -297,5 +324,5 @@ Arquiteturas simples podem ser mais eficientes.
 A diversidade dos votos precisa ser medida, não presumida.
 O professor deve manter a supervisão das simulações.
 IN-JÚR-IA · IA Agêntica 2026.2 · Obrigado!
-16
+17
 

@@ -7,7 +7,7 @@
 |---|---|
 | Integrantes | Cristovão Cronje, Ewerton Sousa, Gabriel Borges, Olive Medeiros |
 | Aplicação publicada | [outing-manifesto-bunny.ngrok-free.dev](https://outing-manifesto-bunny.ngrok-free.dev) (túnel ngrok a partir de um PC: funciona com o PC ligado). Ver seção 11 |
-| Apresentação | [slides/apresentacao.pdf](slides/apresentacao.pdf) (16 slides) |
+| Apresentação | [slides/apresentacao.pdf](slides/apresentacao.pdf) (17 slides) |
 | Relatório técnico | Atualizado em 12/12/2026, com base no código e nos resultados disponíveis até 11/12/2026 |
 
 **Aviso:** este sistema tem finalidade exclusivamente educacional. Não deve ser utilizado para julgar pessoas reais, orientar decisões judiciais ou substituir profissionais do Direito. As decisões e os percentuais de certeza são gerados por modelos de IA, não probabilidades calibradas de culpa.
