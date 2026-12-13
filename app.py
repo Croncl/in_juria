@@ -547,7 +547,12 @@ def pagina_julgar(amb: dict):
                    format_func={"workflow": "1 · Workflow", "agente": "2 · Agente único",
                                 "juri": "3 · Júri (juiz + 7 jurados A2A)"}.get)
     modo = c2.radio("Modo do júri", ["incomunicavel", "deliberacao"], horizontal=True, disabled=arq != "juri",
-                    format_func={"incomunicavel": "Incomunicável (Brasil)", "deliberacao": "Deliberação se 4×3"}.get)
+                    format_func={"incomunicavel": "Incomunicável (Brasil)", "deliberacao": "Deliberação se 4×3"}.get,
+                    help="**Incomunicável (Brasil):** cada jurado vota uma vez, sozinho, sem saber o voto "
+                         "dos outros (CPP-466). Vence a maioria, mesmo 4×3.\n\n"
+                         "**Deliberação se 4×3 (estilo EUA):** a 1ª rodada é igual. Se o placar sair 4×3, "
+                         "há uma 2ª rodada: cada jurado lê os votos e as justificativas dos outros, sem os "
+                         "nomes, e pode mudar de ideia. Vale o placar da 2ª rodada. Custa mais tokens e tempo.")
 
     faltando = [] if amb["mcp"] else ["o servidor MCP"]
     if arq == "juri" and amb["jurados"] < 7:
