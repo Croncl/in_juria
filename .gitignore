@@ -20,3 +20,6 @@ baixar_modelos.log
 CLAUDE.md
 .pytest_cache/
 .ruff_cache/
+
+# resumo interno do grupo (não versionar)
+docs/RESUMO_PARA_O_GRUPO.md

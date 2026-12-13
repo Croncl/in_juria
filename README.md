@@ -38,7 +38,7 @@ streamlit run app.py                                              # só no seu P
 bash deploy/link_publico.sh outing-manifesto-bunny.ngrok-free.dev   # ou: link público (precisa do ngrok configurado)
 ```
 
-Na barra lateral da interface: **1)** escolha o modelo (ex.: `groq:openai/gpt-oss-20b`) e cole a chave da API (não é salva); **2)** clique em **Subir** ao lado de MCP; **3)** para o júri, deixe o cenário **A** e clique em **Subir jurados**. Depois escolha o caso e a arquitetura e clique em **⚖️ Julgar**. Detalhes e Windows na [seção 14](#14-instalação-e-execução). Resumo do projeto para apresentar: [docs/RESUMO_PARA_O_GRUPO.md](docs/RESUMO_PARA_O_GRUPO.md).
+Na barra lateral da interface: **1)** escolha o modelo (ex.: `groq:openai/gpt-oss-20b`) e cole a chave da API (não é salva); **2)** clique em **Subir** ao lado de MCP; **3)** para o júri, deixe o cenário **A** e clique em **Subir jurados**. Depois escolha o caso e a arquitetura e clique em **⚖️ Julgar**. Detalhes e Windows na [seção 14](#14-instalação-e-execução).
 
 ## Sumário
 
